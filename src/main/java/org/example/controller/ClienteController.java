@@ -22,7 +22,7 @@ public class ClienteController {
         this.vistaConsulta = vistaConsulta;
 
         try {
-            // Conexión directa a Atlas usando la nueva configuración
+
             this.coleccionClientes = MongoDBConfig.getDatabase().getCollection("clientes");
             System.out.println("Colección 'clientes' obtenida correctamente.");
         } catch (Exception e) {
@@ -43,7 +43,6 @@ public class ClienteController {
             vistaRegistro.setVisible(true);
         });
 
-        // Carga inicial de datos desde Atlas al arrancar
         procesarFiltrado();
     }
 
@@ -64,7 +63,6 @@ public class ClienteController {
                     .append("telefono", telefono)
                     .append("direccion", direccion);
 
-            // Inserción real en la nube
             coleccionClientes.insertOne(documentoCliente);
             System.out.println("¡Documento insertado con éxito en MongoDB Atlas!");
 

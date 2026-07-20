@@ -14,7 +14,6 @@ public class ConsultaClientesView extends JFrame {
     private DefaultTableModel modeloTabla;
     private JButton btnRegresar;
 
-    // Paleta Premium consistente: Slate Dark
     private final Color colorFondo = new Color(33, 37, 43);
     private final Color colorContenedor = new Color(40, 44, 52);
     private final Color colorTextoPrincipal = new Color(245, 246, 248);
@@ -36,7 +35,6 @@ public class ConsultaClientesView extends JFrame {
         panelPrincipal.setBackground(colorFondo);
         panelPrincipal.setBorder(new EmptyBorder(25, 30, 25, 30));
 
-        // Cabecera
         JPanel panelHeader = new JPanel(new GridLayout(2, 1, 0, 5));
         panelHeader.setBackground(colorFondo);
         panelHeader.setBorder(new EmptyBorder(0, 0, 20, 0));
@@ -53,11 +51,9 @@ public class ConsultaClientesView extends JFrame {
         panelHeader.add(lblSubtitulo);
         panelPrincipal.add(panelHeader, BorderLayout.NORTH);
 
-        // Zona central: Buscador + Tabla
         JPanel panelCentral = new JPanel(new BorderLayout(0, 15));
         panelCentral.setBackground(colorFondo);
 
-        // Campo de búsqueda
         txtBuscar = new JTextField();
         txtBuscar.setFont(new Font("Segoe UI", Font.PLAIN, 15));
         txtBuscar.setForeground(Color.WHITE);
@@ -68,7 +64,6 @@ public class ConsultaClientesView extends JFrame {
                 BorderFactory.createEmptyBorder(10, 12, 10, 12)
         ));
 
-        // Texto de ayuda integrado en la caja de texto
         txtBuscar.setToolTipText("Escriba un nombre o cédula...");
 
         JPanel panelBusqueda = new JPanel(new BorderLayout(10, 0));
@@ -81,7 +76,6 @@ public class ConsultaClientesView extends JFrame {
 
         panelCentral.add(panelBusqueda, BorderLayout.NORTH);
 
-        // Configuración de la Tabla de Clientes
         String[] columnas = {"Cédula", "Nombre Completo", "Teléfono", "Dirección"};
         modeloTabla = new DefaultTableModel(columnas, 0) {
             @Override
@@ -97,7 +91,6 @@ public class ConsultaClientesView extends JFrame {
         tablaClientes.setSelectionBackground(colorAcento);
         tablaClientes.setSelectionForeground(Color.WHITE);
 
-        // Estilo de los encabezados de la tabla
         JTableHeader header = tablaClientes.getTableHeader();
         header.setFont(new Font("Segoe UI", Font.BOLD, 14));
         header.setBackground(colorBorde);
@@ -111,7 +104,6 @@ public class ConsultaClientesView extends JFrame {
         panelCentral.add(scrollPane, BorderLayout.CENTER);
         panelPrincipal.add(panelCentral, BorderLayout.CENTER);
 
-        // Barra inferior: Botón regresar
         JPanel panelInferior = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         panelInferior.setBackground(colorFondo);
         panelInferior.setBorder(new EmptyBorder(15, 0, 0, 0));

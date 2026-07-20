@@ -8,7 +8,6 @@ public class MongoDBConfig {
     private static MongoClient mongoClient = null;
     private static MongoDatabase database = null;
 
-    // Cadena de conexión oficial de Atlas con tu usuario y contraseña integrada
     private static final String CONNECTION_URI = "mongodb+srv://limberenca:Proyecto2026@cluster1.hl7ftgo.mongodb.net/?appName=Cluster1";
     private static final String DATABASE_NAME = "ProyectoMetodologiaDB";
 
