@@ -18,11 +18,10 @@ public class RegistroCitasView extends JFrame {
     private JButton btnAgendar;
     private JButton btnRegresar;
 
-    // Paleta de Colores Dinámica e Interesante (Gris Espacial + Neón Turquesa/Cian)
-    private final Color colorFondo = new Color(43, 47, 54);         // Gris espacial moderno
-    private final Color colorContenedor = new Color(53, 58, 66);    // Gris claro interactivo
+    private final Color colorFondo = new Color(43, 47, 54);
+    private final Color colorContenedor = new Color(53, 58, 66);
     private final Color colorTextoPrincipal = new Color(245, 246, 248);
-    private final Color colorNeonCian = new Color(0, 229, 255);     // Color de enfoque vibrante
+    private final Color colorNeonCian = new Color(0, 229, 255);
     private final Color colorNeonHover = new Color(0, 200, 220);
     private final Color colorBordeNormal = new Color(79, 86, 99);
 
@@ -37,21 +36,18 @@ public class RegistroCitasView extends JFrame {
         panelPrincipal.setBackground(colorFondo);
         panelPrincipal.setBorder(new EmptyBorder(40, 45, 40, 45));
 
-        // Título Estilizado con más presencia
         JLabel lblTitulo = new JLabel("Agendar Nueva Cita", SwingConstants.CENTER);
         lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 30));
         lblTitulo.setForeground(colorNeonCian);
         lblTitulo.setBorder(new EmptyBorder(0, 0, 35, 0));
         panelPrincipal.add(lblTitulo, BorderLayout.NORTH);
 
-        // Formulario central espaciado
         JPanel panelFormulario = new JPanel(new GridLayout(3, 1, 0, 25));
         panelFormulario.setBackground(colorFondo);
 
         Font fontEtiquetas = new Font("Segoe UI", Font.BOLD, 18);
         Font fontCampos = new Font("Segoe UI", Font.PLAIN, 16);
 
-        // Input Cliente
         JPanel panelCliente = new JPanel(new BorderLayout(20, 0));
         panelCliente.setBackground(colorFondo);
         JLabel lblCliente = new JLabel("Cliente:");
@@ -68,7 +64,6 @@ public class RegistroCitasView extends JFrame {
         panelCliente.add(comboClientes, BorderLayout.CENTER);
         panelFormulario.add(panelCliente);
 
-        // Input Fecha Interactiva
         JPanel panelFecha = new JPanel(new BorderLayout(20, 0));
         panelFecha.setBackground(colorFondo);
         JLabel lblFecha = new JLabel("Fecha:");
@@ -87,7 +82,6 @@ public class RegistroCitasView extends JFrame {
         panelFecha.add(txtFecha, BorderLayout.CENTER);
         panelFormulario.add(panelFecha);
 
-        // Input Hora Interactiva
         JPanel panelHora = new JPanel(new BorderLayout(20, 0));
         panelHora.setBackground(colorFondo);
         JLabel lblHora = new JLabel("Hora:");
@@ -108,14 +102,13 @@ public class RegistroCitasView extends JFrame {
 
         panelPrincipal.add(panelFormulario, BorderLayout.CENTER);
 
-        // Botones CENTRADOS y con efectos dinámicos avanzados
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 25, 0));
         panelBotones.setBackground(colorFondo);
         panelBotones.setBorder(new EmptyBorder(40, 0, 0, 0));
 
         btnAgendar = new JButton("Agendar Cita");
         btnAgendar.setFont(new Font("Segoe UI", Font.BOLD, 15));
-        btnAgendar.setForeground(Color.BLACK); // Texto oscuro sobre fondo cian brillante
+        btnAgendar.setForeground(Color.BLACK);
         btnAgendar.setBackground(colorNeonCian);
         btnAgendar.setFocusPainted(false);
         btnAgendar.setBorder(BorderFactory.createEmptyBorder(12, 35, 12, 35));
@@ -173,7 +166,6 @@ public class RegistroCitasView extends JFrame {
                 BorderFactory.createEmptyBorder(8, 15, 8, 15)
         ));
 
-        // Animación de cambio de borde al pasar por encima
         campo.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseEntered(MouseEvent e) {
@@ -214,7 +206,6 @@ public class RegistroCitasView extends JFrame {
         JSpinner.DateEditor editor = new JSpinner.DateEditor(spinner, "dd 'de' MMMM 'de' yyyy");
         spinner.setEditor(editor);
 
-        // Estilo interno del spinner flotante
         JComponent compEditor = spinner.getEditor();
         if(compEditor instanceof JSpinner.DefaultEditor) {
             JTextField txt = ((JSpinner.DefaultEditor) compEditor).getTextField();
@@ -225,7 +216,7 @@ public class RegistroCitasView extends JFrame {
         spinner.setBorder(BorderFactory.createLineBorder(colorNeonCian, 1));
         panelContenido.add(spinner);
 
-        panelContenido.add(new JLabel("")); // Espaciador estético
+        panelContenido.add(new JLabel(""));
 
         JButton btnSeleccionar = new JButton("Confirmar Fecha");
         btnSeleccionar.setFont(new Font("Segoe UI", Font.BOLD, 15));
@@ -259,7 +250,7 @@ public class RegistroCitasView extends JFrame {
         panelContenido.add(lblInfo);
 
         JSpinner spinner = new JSpinner(new SpinnerDateModel());
-        spinner.setFont(new Font("Segoe UI", Font.BOLD, 22)); // Hora extra grande
+        spinner.setFont(new Font("Segoe UI", Font.BOLD, 22));
         JSpinner.DateEditor editor = new JSpinner.DateEditor(spinner, "HH:mm");
         spinner.setEditor(editor);
 
@@ -273,7 +264,7 @@ public class RegistroCitasView extends JFrame {
         spinner.setBorder(BorderFactory.createLineBorder(colorNeonCian, 1));
         panelContenido.add(spinner);
 
-        panelContenido.add(new JLabel("")); // Espaciador estético
+        panelContenido.add(new JLabel(""));
 
         JButton btnSeleccionar = new JButton("Confirmar Hora");
         btnSeleccionar.setFont(new Font("Segoe UI", Font.BOLD, 15));
@@ -296,6 +287,11 @@ public class RegistroCitasView extends JFrame {
         for (String c : clientes) {
             comboClientes.addItem(c);
         }
+    }
+
+    public void setFechaYHoraAutomaticos(String fecha, String hora) {
+        txtFecha.setText(fecha);
+        txtHora.setText(hora);
     }
 
     public String getClienteSeleccionado() { return (String) comboClientes.getSelectedItem(); }

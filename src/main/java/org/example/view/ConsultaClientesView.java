@@ -117,7 +117,6 @@ public class ConsultaClientesView extends JFrame {
         btnEditar.setBorder(BorderFactory.createEmptyBorder(9, 20, 9, 20));
         btnEditar.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
-        // NUEVO: Botón Eliminar Cliente de la HU-04
         btnEliminar = new JButton("Eliminar Cliente");
         btnEliminar.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnEliminar.setForeground(Color.WHITE);
@@ -159,7 +158,6 @@ public class ConsultaClientesView extends JFrame {
     public void escucharBotonEditar(ActionListener listener) { btnEditar.addActionListener(listener); }
     public void escucharBotonEliminar(ActionListener listener) { btnEliminar.addActionListener(listener); } // NUEVO
 
-    // NUEVO: Ventana de confirmación (Pop-up) exigida por el criterio de aceptación 1
     public boolean mostrarConfirmacion(String mensaje, String titulo) {
         int respuesta = JOptionPane.showConfirmDialog(
                 this,
