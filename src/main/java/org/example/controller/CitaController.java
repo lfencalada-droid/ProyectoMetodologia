@@ -40,7 +40,6 @@ public class CitaController {
     public void cargarClientesActivos() {
         List<String> listaFormat = new ArrayList<>();
         try {
-            // Solución al error: Trae los clientes que explícitamente son "Active" O aquellos antiguos que no tienen el campo registrado todavía
             Bson query = Filters.or(
                     Filters.eq("estado", "Active"),
                     Filters.exists("estado", false)
@@ -70,9 +69,19 @@ public class CitaController {
             return;
         }
 
-        String cedula = clienteSel.split(" - ")[0];
-
         try {
+            Bson conflictoHorario = Filters.and(
+                    Filters.eq("fecha", fecha),
+                    Filters.eq("hora", hora)
+            );
+
+            if (coleccionCitas.find(conflictoHorario).first() != null) {
+                vistaCitas.mostrarMensajeError("El horario seleccionado ya está ocupado. Elija otra hora.");
+                return;
+            }
+
+            String cedula = clienteSel.split(" - ")[0];
+
             Document documentoCita = new Document("cedulaCliente", cedula)
                     .append("fecha", fecha)
                     .append("hora", hora);
