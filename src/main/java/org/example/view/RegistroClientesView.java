@@ -20,6 +20,7 @@ public class RegistroClientesView extends JFrame {
     private JTextField txtDireccion;
     private JButton btnGuardar;
     private JButton btnSecundario;
+    private JButton btnAgendarCita; // NUEVO: Botón para la HU-05
 
     private final Color colorFondo = new Color(33, 37, 43);
     private final Color colorContenedor = new Color(40, 44, 52);
@@ -40,7 +41,7 @@ public class RegistroClientesView extends JFrame {
 
     private void initUI() {
         setTitle("Core System - Registro de Clientes");
-        setSize(480, 600);
+        setSize(520, 640); // Ajustado levemente el alto para acomodar el nuevo botón de forma limpia
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setResizable(false);
@@ -88,9 +89,12 @@ public class RegistroClientesView extends JFrame {
 
         panelPrincipal.add(panelFormulario, BorderLayout.CENTER);
 
-        JPanel panelAcciones = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
+        JPanel panelAcciones = new JPanel(new GridLayout(2, 1, 0, 12));
         panelAcciones.setBackground(colorFondo);
         panelAcciones.setBorder(new EmptyBorder(30, 0, 0, 0));
+
+        JPanel panelFilaSuperior = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
+        panelFilaSuperior.setBackground(colorFondo);
 
         btnGuardar = new JButton("Guardar Cliente");
         btnGuardar.setFont(new Font("Segoe UI", Font.BOLD, 14));
@@ -130,8 +134,27 @@ public class RegistroClientesView extends JFrame {
             }
         });
 
-        panelAcciones.add(btnGuardar);
-        panelAcciones.add(btnSecundario);
+        panelFilaSuperior.add(btnGuardar);
+        panelFilaSuperior.add(btnSecundario);
+        panelAcciones.add(panelFilaSuperior);
+
+        JPanel panelFilaInferior = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        panelFilaInferior.setBackground(colorFondo);
+
+        btnAgendarCita = new JButton("Agendar Cita");
+        btnAgendarCita.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        btnAgendarCita.setForeground(colorTextoPrincipal);
+        btnAgendarCita.setBackground(colorContenedor);
+        btnAgendarCita.setFocusPainted(false);
+        btnAgendarCita.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(colorBorde, 1),
+                BorderFactory.createEmptyBorder(11, 85, 11, 85)
+        ));
+        btnAgendarCita.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        panelFilaInferior.add(btnAgendarCita);
+        panelAcciones.add(panelFilaInferior);
+
         panelPrincipal.add(panelAcciones, BorderLayout.SOUTH);
 
         add(panelPrincipal);
@@ -199,9 +222,11 @@ public class RegistroClientesView extends JFrame {
 
     public void registrarAccionGuardar(ActionListener listener) { btnGuardar.addActionListener(listener); }
     public void registrarAccionVerClientes(ActionListener listener) { this.accionVerClientesListener = listener; }
+    public void registrarAccionAgendarCita(ActionListener listener) { btnAgendarCita.addActionListener(listener); } // NUEVO
 
     public void cargarDatosEdicion(String cedula, String nombre, String telefono, String direccion) {
         modoEdicion = true;
+        btnAgendarCita.setEnabled(false); // Ocultar o deshabilitar funcionalidad en modo edición
 
         ((AbstractDocument) txtNombre.getDocument()).setDocumentFilter(null);
         ((AbstractDocument) txtCedula.getDocument()).setDocumentFilter(null);
@@ -229,6 +254,7 @@ public class RegistroClientesView extends JFrame {
 
     public void limpiarFormulario() {
         modoEdicion = false;
+        btnAgendarCita.setEnabled(true);
 
         ((AbstractDocument) txtNombre.getDocument()).setDocumentFilter(null);
         ((AbstractDocument) txtCedula.getDocument()).setDocumentFilter(null);
