@@ -13,6 +13,7 @@ public class ConsultaClientesView extends JFrame {
     private JTable tablaClientes;
     private DefaultTableModel modeloTabla;
     private JButton btnRegresar;
+    private JButton btnEditar;
 
     private final Color colorFondo = new Color(33, 37, 43);
     private final Color colorContenedor = new Color(40, 44, 52);
@@ -64,8 +65,6 @@ public class ConsultaClientesView extends JFrame {
                 BorderFactory.createEmptyBorder(10, 12, 10, 12)
         ));
 
-        txtBuscar.setToolTipText("Escriba un nombre o cédula...");
-
         JPanel panelBusqueda = new JPanel(new BorderLayout(10, 0));
         panelBusqueda.setBackground(colorFondo);
         JLabel lblBuscar = new JLabel("Buscar: ");
@@ -104,9 +103,17 @@ public class ConsultaClientesView extends JFrame {
         panelCentral.add(scrollPane, BorderLayout.CENTER);
         panelPrincipal.add(panelCentral, BorderLayout.CENTER);
 
-        JPanel panelInferior = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JPanel panelInferior = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 0));
         panelInferior.setBackground(colorFondo);
         panelInferior.setBorder(new EmptyBorder(15, 0, 0, 0));
+
+        btnEditar = new JButton("Editar Cliente");
+        btnEditar.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnEditar.setForeground(Color.WHITE);
+        btnEditar.setBackground(colorAcento);
+        btnEditar.setFocusPainted(false);
+        btnEditar.setBorder(BorderFactory.createEmptyBorder(9, 20, 9, 20));
+        btnEditar.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         btnRegresar = new JButton("Regresar al Registro");
         btnRegresar.setFont(new Font("Segoe UI", Font.BOLD, 13));
@@ -119,6 +126,7 @@ public class ConsultaClientesView extends JFrame {
         ));
         btnRegresar.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
+        panelInferior.add(btnEditar);
         panelInferior.add(btnRegresar);
         panelPrincipal.add(panelInferior, BorderLayout.SOUTH);
 
@@ -136,5 +144,22 @@ public class ConsultaClientesView extends JFrame {
 
     public void escucharBusqueda(KeyListener listener) { txtBuscar.addKeyListener(listener); }
     public void escucharBotonRegresar(ActionListener listener) { btnRegresar.addActionListener(listener); }
-    public void mostrarMensajeAviso(String mensaje) { JOptionPane.showMessageDialog(this, mensaje, "Consulta", JOptionPane.INFORMATION_MESSAGE); }
+    public void escucharBotonEditar(ActionListener listener) { btnEditar.addActionListener(listener); }
+
+    public void mostrarMensajeAviso(String mensaje) { JOptionPane.showMessageDialog(this, mensaje, "Aviso", JOptionPane.WARNING_MESSAGE); }
+
+    public JTable getTablaClientes() { return tablaClientes; }
+
+    public Object[] getDatosFilaSeleccionada() {
+        int fila = tablaClientes.getSelectedRow();
+        if (fila != -1) {
+            return new Object[] {
+                    modeloTabla.getValueAt(fila, 0),
+                    modeloTabla.getValueAt(fila, 1),
+                    modeloTabla.getValueAt(fila, 2),
+                    modeloTabla.getValueAt(fila, 3)
+            };
+        }
+        return null;
+    }
 }

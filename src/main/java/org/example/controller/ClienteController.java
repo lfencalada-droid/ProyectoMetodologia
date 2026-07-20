@@ -2,7 +2,9 @@ package org.example.controller;
 
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
+import com.mongodb.client.model.Updates;
 import org.bson.Document;
+import org.bson.conversions.Bson;
 import org.example.config.MongoDBConfig;
 import org.example.view.ConsultaClientesView;
 import org.example.view.RegistroClientesView;
@@ -22,7 +24,6 @@ public class ClienteController {
         this.vistaConsulta = vistaConsulta;
 
         try {
-
             this.coleccionClientes = MongoDBConfig.getDatabase().getCollection("clientes");
             System.out.println("Colección 'clientes' obtenida correctamente.");
         } catch (Exception e) {
@@ -30,6 +31,12 @@ public class ClienteController {
         }
 
         this.vistaRegistro.registrarAccionGuardar(e -> procesarRegistro());
+
+        this.vistaRegistro.registrarAccionVerClientes(e -> {
+            vistaRegistro.setVisible(false);
+            procesarFiltrado();
+            vistaConsulta.setVisible(true);
+        });
 
         this.vistaConsulta.escucharBusqueda(new KeyAdapter() {
             @Override
@@ -43,6 +50,22 @@ public class ClienteController {
             vistaRegistro.setVisible(true);
         });
 
+        this.vistaConsulta.escucharBotonEditar(e -> {
+            Object[] datos = vistaConsulta.getDatosFilaSeleccionada();
+            if (datos != null) {
+                vistaConsulta.setVisible(false);
+                vistaRegistro.cargarDatosEdicion(
+                        datos[0].toString(),
+                        datos[1].toString(),
+                        datos[2].toString(),
+                        datos[3] != null ? datos[3].toString() : ""
+                );
+                vistaRegistro.setVisible(true);
+            } else {
+                vistaConsulta.mostrarMensajeAviso("Por favor, seleccione un cliente de la tabla para editar.");
+            }
+        });
+
         procesarFiltrado();
     }
 
@@ -52,30 +75,43 @@ public class ClienteController {
         String telefono = vistaRegistro.getTelefono();
         String direccion = vistaRegistro.getDireccion();
 
-        if (nombre.isEmpty() || cedula.length() < 10 || telefono.isEmpty()) {
-            vistaRegistro.mostrarMensajeError("Por favor, complete correctamente los datos requeridos.");
+        if (nombre.isEmpty() || cedula.length() < 10 || telefono.length() < 10) {
+            vistaRegistro.mostrarMensajeError("Por favor, complete correctamente los datos requeridos (Cédula y teléfono de 10 dígitos).");
             return;
         }
 
         try {
-            Document documentoCliente = new Document("cedula", cedula)
-                    .append("nombre", nombre)
-                    .append("telefono", telefono)
-                    .append("direccion", direccion);
+            Document clienteExistente = coleccionClientes.find(Filters.eq("cedula", cedula)).first();
 
-            coleccionClientes.insertOne(documentoCliente);
-            System.out.println("¡Documento insertado con éxito en MongoDB Atlas!");
+            if (clienteExistente != null) {
 
-            vistaRegistro.mostrarMensajeExito("Cliente guardado exitosamente en MongoDB.");
+                Bson actualizaciones = Updates.combine(
+                        Updates.set("nombre", nombre),
+                        Updates.set("telefono", telefono),
+                        Updates.set("direccion", direccion)
+                );
+                coleccionClientes.updateOne(Filters.eq("cedula", cedula), actualizaciones);
+                System.out.println("¡Documento actualizado con éxito en MongoDB Atlas!");
+                vistaRegistro.mostrarMensajeExito("Datos del cliente actualizados correctamente.");
+            } else {
+
+                Document documentoCliente = new Document("cedula", cedula)
+                        .append("nombre", nombre)
+                        .append("telefono", telefono)
+                        .append("direccion", direccion);
+                coleccionClientes.insertOne(documentoCliente);
+                System.out.println("¡Documento insertado con éxito en MongoDB Atlas!");
+                vistaRegistro.mostrarMensajeExito("Cliente guardado exitosamente en MongoDB.");
+            }
+
             vistaRegistro.limpiarFormulario();
-
             vistaRegistro.setVisible(false);
             procesarFiltrado();
             vistaConsulta.setVisible(true);
 
         } catch (Exception e) {
-            System.err.println("Error grave al insertar el cliente en Atlas: " + e.getMessage());
-            vistaRegistro.mostrarMensajeError("Error de conexión al guardar: " + e.getMessage());
+            System.err.println("Error en la operación de base de datos: " + e.getMessage());
+            vistaRegistro.mostrarMensajeError("Error de conexión al procesar la solicitud: " + e.getMessage());
         }
     }
 
