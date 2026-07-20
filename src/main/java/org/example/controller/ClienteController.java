@@ -66,6 +66,27 @@ public class ClienteController {
             }
         });
 
+        // NUEVO: Escuchador para el botón eliminar de la HU-04
+        this.vistaConsulta.escucharBotonEliminar(e -> {
+            Object[] datos = vistaConsulta.getDatosFilaSeleccionada();
+            if (datos != null) {
+                String cedula = datos[0].toString();
+                String nombre = datos[1].toString();
+
+                // Criterio de aceptación 1: Ventana de confirmación (Pop-up)
+                boolean confirmar = vistaConsulta.mostrarConfirmacion(
+                        "¿Está seguro de que desea eliminar de forma permanente al cliente " + nombre + " del registro?",
+                        "Confirmar Eliminación"
+                );
+
+                if (confirmar) {
+                    procesarEliminacionLogica(cedula);
+                }
+            } else {
+                vistaConsulta.mostrarMensajeAviso("Por favor, seleccione un cliente de la tabla para eliminar.");
+            }
+        });
+
         procesarFiltrado();
     }
 
@@ -84,7 +105,6 @@ public class ClienteController {
             Document clienteExistente = coleccionClientes.find(Filters.eq("cedula", cedula)).first();
 
             if (clienteExistente != null) {
-
                 Bson actualizaciones = Updates.combine(
                         Updates.set("nombre", nombre),
                         Updates.set("telefono", telefono),
@@ -94,11 +114,12 @@ public class ClienteController {
                 System.out.println("¡Documento actualizado con éxito en MongoDB Atlas!");
                 vistaRegistro.mostrarMensajeExito("Datos del cliente actualizados correctamente.");
             } else {
-
+                // Modificación HU-04: Todo cliente nuevo se registra con estado "Active"
                 Document documentoCliente = new Document("cedula", cedula)
                         .append("nombre", nombre)
                         .append("telefono", telefono)
-                        .append("direccion", direccion);
+                        .append("direccion", direccion)
+                        .append("estado", "Active");
                 coleccionClientes.insertOne(documentoCliente);
                 System.out.println("¡Documento insertado con éxito en MongoDB Atlas!");
                 vistaRegistro.mostrarMensajeExito("Cliente guardado exitosamente en MongoDB.");
@@ -115,17 +136,44 @@ public class ClienteController {
         }
     }
 
+    // NUEVO: Método para ejecutar el borrado lógico de la HU-04
+    private void procesarEliminacionLogica(String cedula) {
+        try {
+            // Criterio de aceptación 2: El cliente pasa a estar "Inactive"
+            Bson actualizacion = Updates.set("estado", "Inactive");
+            coleccionClientes.updateOne(Filters.eq("cedula", cedula), actualizacion);
+
+            System.out.println("¡Borrado lógico ejecutado correctamente en MongoDB Atlas!");
+            vistaConsulta.mostrarMensajeExito("Cliente eliminado del registro de forma correcta.");
+
+            // Refrescar la tabla para ocultar al inactivo
+            procesarFiltrado();
+        } catch (Exception e) {
+            System.err.println("Error al intentar eliminar lógicamente: " + e.getMessage());
+            vistaConsulta.mostrarMensajeError("Error al procesar la eliminación: " + e.getMessage());
+        }
+    }
+
     private void procesarFiltrado() {
         String filtro = vistaConsulta.getTextoBusqueda();
         List<Object[]> filasEstablecidas = new ArrayList<>();
 
         try {
-            var query = Filters.or(
+            // Modificación HU-04: Filtro base obligatorio para que solo traiga los "Active"
+            Bson filtroEstado = Filters.or(
+                    Filters.eq("estado", "Active"),
+                    Filters.exists("estado", false) // Por seguridad si hay datos previos sin el campo
+            );
+
+            Bson filtroBusqueda = Filters.or(
                     Filters.regex("nombre", ".*" + filtro + ".*", "i"),
                     Filters.regex("cedula", ".*" + filtro + ".*")
             );
 
-            for (Document doc : coleccionClientes.find(query)) {
+            // Combinamos ambos filtros de forma estricta (AND)
+            Bson queryFinal = Filters.and(filtroEstado, filtroBusqueda);
+
+            for (Document doc : coleccionClientes.find(queryFinal)) {
                 filasEstablecidas.add(new Object[]{
                         doc.getString("cedula"),
                         doc.getString("nombre"),

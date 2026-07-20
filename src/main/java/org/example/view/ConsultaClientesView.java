@@ -14,6 +14,7 @@ public class ConsultaClientesView extends JFrame {
     private DefaultTableModel modeloTabla;
     private JButton btnRegresar;
     private JButton btnEditar;
+    private JButton btnEliminar; // NUEVO: Botón para la HU-04
 
     private final Color colorFondo = new Color(33, 37, 43);
     private final Color colorContenedor = new Color(40, 44, 52);
@@ -21,6 +22,7 @@ public class ConsultaClientesView extends JFrame {
     private final Color colorTextoMutado = new Color(171, 178, 191);
     private final Color colorAcento = new Color(79, 110, 242);
     private final Color colorBorde = new Color(62, 68, 81);
+    private final Color colorEliminar = new Color(185, 43, 39); // NUEVO: Color rojo para eliminación
 
     public ConsultaClientesView() {
         initUI();
@@ -28,7 +30,7 @@ public class ConsultaClientesView extends JFrame {
 
     private void initUI() {
         setTitle("Core System - Consulta de Clientes");
-        setSize(700, 550);
+        setSize(750, 550); // Se amplió ligeramente el ancho para dar espacio al nuevo botón
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
 
@@ -115,6 +117,15 @@ public class ConsultaClientesView extends JFrame {
         btnEditar.setBorder(BorderFactory.createEmptyBorder(9, 20, 9, 20));
         btnEditar.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
+        // NUEVO: Botón Eliminar Cliente de la HU-04
+        btnEliminar = new JButton("Eliminar Cliente");
+        btnEliminar.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnEliminar.setForeground(Color.WHITE);
+        btnEliminar.setBackground(colorEliminar);
+        btnEliminar.setFocusPainted(false);
+        btnEliminar.setBorder(BorderFactory.createEmptyBorder(9, 20, 9, 20));
+        btnEliminar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
         btnRegresar = new JButton("Regresar al Registro");
         btnRegresar.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnRegresar.setForeground(colorTextoPrincipal);
@@ -127,6 +138,7 @@ public class ConsultaClientesView extends JFrame {
         btnRegresar.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         panelInferior.add(btnEditar);
+        panelInferior.add(btnEliminar); // Agregado al flujo visual
         panelInferior.add(btnRegresar);
         panelPrincipal.add(panelInferior, BorderLayout.SOUTH);
 
@@ -145,8 +157,23 @@ public class ConsultaClientesView extends JFrame {
     public void escucharBusqueda(KeyListener listener) { txtBuscar.addKeyListener(listener); }
     public void escucharBotonRegresar(ActionListener listener) { btnRegresar.addActionListener(listener); }
     public void escucharBotonEditar(ActionListener listener) { btnEditar.addActionListener(listener); }
+    public void escucharBotonEliminar(ActionListener listener) { btnEliminar.addActionListener(listener); } // NUEVO
+
+    // NUEVO: Ventana de confirmación (Pop-up) exigida por el criterio de aceptación 1
+    public boolean mostrarConfirmacion(String mensaje, String titulo) {
+        int respuesta = JOptionPane.showConfirmDialog(
+                this,
+                mensaje,
+                titulo,
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
+        );
+        return respuesta == JOptionPane.YES_OPTION;
+    }
 
     public void mostrarMensajeAviso(String mensaje) { JOptionPane.showMessageDialog(this, mensaje, "Aviso", JOptionPane.WARNING_MESSAGE); }
+    public void mostrarMensajeExito(String mensaje) { JOptionPane.showMessageDialog(this, mensaje, "Éxito", JOptionPane.INFORMATION_MESSAGE); } // NUEVO
+    public void mostrarMensajeError(String mensaje) { JOptionPane.showMessageDialog(this, mensaje, "Error", JOptionPane.ERROR_MESSAGE); } // NUEVO
 
     public JTable getTablaClientes() { return tablaClientes; }
 
