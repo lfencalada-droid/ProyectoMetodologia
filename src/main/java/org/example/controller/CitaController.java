@@ -14,12 +14,14 @@ import java.util.List;
 public class CitaController {
     private RegistroCitasView vistaCitas;
     private RegistroClientesView vistaRegistroClientes;
+    private AgendaController agendaController; // Enlace directo para refrescar
     private MongoCollection<Document> coleccionClientes;
     private MongoCollection<Document> coleccionCitas;
 
-    public CitaController(RegistroCitasView vistaCitas, RegistroClientesView vistaRegistroClientes) {
+    public CitaController(RegistroCitasView vistaCitas, RegistroClientesView vistaRegistroClientes, AgendaController agendaController) {
         this.vistaCitas = vistaCitas;
         this.vistaRegistroClientes = vistaRegistroClientes;
+        this.agendaController = agendaController;
 
         try {
             this.coleccionClientes = MongoDBConfig.getDatabase().getCollection("clientes");
@@ -31,7 +33,6 @@ public class CitaController {
         this.vistaCitas.registrarAccionAgendar(e -> guardarCita());
         this.vistaCitas.registrarAccionRegresar(e -> {
             vistaCitas.setVisible(false);
-            vistaRegistroClientes.setVisible(true);
         });
 
         cargarClientesActivos();
@@ -64,7 +65,7 @@ public class CitaController {
             vistaCitas.mostrarMensajeError("Por favor, seleccione un cliente válido de la lista.");
             return;
         }
-        if (fecha.equals("Seleccionar fecha...") || hora.equals("Seleccionar hora...")) {
+        if (fecha.equals("Seleccionar fecha...") || hora.equals("Seleccionar hora...") || fecha.isEmpty() || hora.isEmpty()) {
             vistaCitas.mostrarMensajeError("Debe definir la fecha y la hora usando las ventanas flotantes.");
             return;
         }
@@ -90,7 +91,11 @@ public class CitaController {
             vistaCitas.mostrarMensajeExito("Cita agendada y asociada correctamente al cliente.");
 
             vistaCitas.setVisible(false);
-            vistaRegistroClientes.setVisible(true);
+
+            // Forzamos al AgendaController a leer MongoDB de nuevo y repintar la tabla
+            if (agendaController != null) {
+                agendaController.cargarTodasLasCitasSemana();
+            }
         } catch (Exception e) {
             vistaCitas.mostrarMensajeError("Error de base de datos al guardar: " + e.getMessage());
         }

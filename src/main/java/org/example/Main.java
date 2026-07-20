@@ -1,37 +1,46 @@
 package org.example;
 
-import org.example.config.MongoDBConfig;
-import org.example.controller.ClienteController;
+import org.example.controller.AgendaController;
 import org.example.controller.CitaController;
+import org.example.controller.ClienteController;
+import org.example.view.AgendaView;
 import org.example.view.ConsultaClientesView;
-import org.example.view.RegistroClientesView;
 import org.example.view.RegistroCitasView;
+import org.example.view.RegistroClientesView;
 
 import javax.swing.*;
 
 public class Main {
     public static void main(String[] args) {
-        try {
-            MongoDBConfig.getDatabase();
-        } catch (Exception e) {
-            System.err.println("No se pudo inicializar MongoDB en Main: " + e.getMessage());
-        }
-
         SwingUtilities.invokeLater(() -> {
-            RegistroClientesView vistaRegistro = new RegistroClientesView();
-            ConsultaClientesView vistaConsulta = new ConsultaClientesView();
-            RegistroCitasView vistaCitas = new RegistroCitasView(); // NUEVA VISTA HU-05
+            RegistroClientesView vistaRegistroClientes = new RegistroClientesView();
+            ConsultaClientesView vistaConsultaClientes = new ConsultaClientesView();
+            RegistroCitasView vistaRegistroCitas = new RegistroCitasView();
+            AgendaView vistaAgenda = new AgendaView();
 
-            new ClienteController(vistaRegistro, vistaConsulta);
-            CitaController citaController = new CitaController(vistaCitas, vistaRegistro); // NUEVO CONTROLADOR HU-05
+            new ClienteController(vistaRegistroClientes, vistaConsultaClientes);
 
-            vistaRegistro.registrarAccionAgendarCita(e -> {
-                vistaRegistro.setVisible(false);
-                citaController.cargarClientesActivos(); // Refresca combobox solo con activos antes de mostrar
-                vistaCitas.setVisible(true);
+            AgendaController agendaController = new AgendaController(vistaAgenda, vistaRegistroCitas);
+
+            new CitaController(vistaRegistroCitas, vistaRegistroClientes, agendaController);
+
+            vistaRegistroClientes.registrarAccionVerClientes(e -> {
+                vistaRegistroClientes.setVisible(false);
+                vistaConsultaClientes.setVisible(true);
             });
 
-            vistaRegistro.setVisible(true);
+            vistaRegistroClientes.registrarAccionVerCalendario(e -> {
+                vistaRegistroClientes.setVisible(false);
+                agendaController.cargarTodasLasCitasSemana();
+                vistaAgenda.setVisible(true);
+            });
+
+            vistaAgenda.registrarAccionRegresar(e -> {
+                vistaAgenda.setVisible(false);
+                vistaRegistroClientes.setVisible(true);
+            });
+
+            vistaRegistroClientes.setVisible(true);
         });
     }
 }

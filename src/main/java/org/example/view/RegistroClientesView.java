@@ -20,7 +20,7 @@ public class RegistroClientesView extends JFrame {
     private JTextField txtDireccion;
     private JButton btnGuardar;
     private JButton btnSecundario;
-    private JButton btnAgendarCita; // NUEVO: Botón para la HU-05
+    private JButton btnVerCalendario;
 
     private final Color colorFondo = new Color(33, 37, 43);
     private final Color colorContenedor = new Color(40, 44, 52);
@@ -41,7 +41,7 @@ public class RegistroClientesView extends JFrame {
 
     private void initUI() {
         setTitle("Core System - Registro de Clientes");
-        setSize(520, 640); // Ajustado levemente el alto para acomodar el nuevo botón de forma limpia
+        setSize(520, 660);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setResizable(false);
@@ -138,21 +138,21 @@ public class RegistroClientesView extends JFrame {
         panelFilaSuperior.add(btnSecundario);
         panelAcciones.add(panelFilaSuperior);
 
-        JPanel panelFilaInferior = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        JPanel panelFilaInferior = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
         panelFilaInferior.setBackground(colorFondo);
 
-        btnAgendarCita = new JButton("Agendar Cita");
-        btnAgendarCita.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        btnAgendarCita.setForeground(colorTextoPrincipal);
-        btnAgendarCita.setBackground(colorContenedor);
-        btnAgendarCita.setFocusPainted(false);
-        btnAgendarCita.setBorder(BorderFactory.createCompoundBorder(
+        btnVerCalendario = new JButton("Ver Calendario");
+        btnVerCalendario.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        btnVerCalendario.setForeground(colorTextoPrincipal);
+        btnVerCalendario.setBackground(colorContenedor);
+        btnVerCalendario.setFocusPainted(false);
+        btnVerCalendario.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(colorBorde, 1),
-                BorderFactory.createEmptyBorder(11, 85, 11, 85)
+                BorderFactory.createEmptyBorder(11, 20, 11, 20)
         ));
-        btnAgendarCita.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnVerCalendario.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
-        panelFilaInferior.add(btnAgendarCita);
+        panelFilaInferior.add(btnVerCalendario);
         panelAcciones.add(panelFilaInferior);
 
         panelPrincipal.add(panelAcciones, BorderLayout.SOUTH);
@@ -222,11 +222,11 @@ public class RegistroClientesView extends JFrame {
 
     public void registrarAccionGuardar(ActionListener listener) { btnGuardar.addActionListener(listener); }
     public void registrarAccionVerClientes(ActionListener listener) { this.accionVerClientesListener = listener; }
-    public void registrarAccionAgendarCita(ActionListener listener) { btnAgendarCita.addActionListener(listener); } // NUEVO
+    public void registrarAccionVerCalendario(ActionListener listener) { btnVerCalendario.addActionListener(listener); }
 
     public void cargarDatosEdicion(String cedula, String nombre, String telefono, String direccion) {
         modoEdicion = true;
-        btnAgendarCita.setEnabled(false); // Ocultar o deshabilitar funcionalidad en modo edición
+        btnVerCalendario.setEnabled(false);
 
         ((AbstractDocument) txtNombre.getDocument()).setDocumentFilter(null);
         ((AbstractDocument) txtCedula.getDocument()).setDocumentFilter(null);
@@ -254,7 +254,7 @@ public class RegistroClientesView extends JFrame {
 
     public void limpiarFormulario() {
         modoEdicion = false;
-        btnAgendarCita.setEnabled(true);
+        btnVerCalendario.setEnabled(true);
 
         ((AbstractDocument) txtNombre.getDocument()).setDocumentFilter(null);
         ((AbstractDocument) txtCedula.getDocument()).setDocumentFilter(null);
