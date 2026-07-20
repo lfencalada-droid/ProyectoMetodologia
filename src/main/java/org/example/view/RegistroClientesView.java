@@ -8,20 +8,31 @@ import javax.swing.text.BadLocationException;
 import javax.swing.text.DocumentFilter;
 import java.awt.*;
 import java.awt.event.ActionListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
 public class RegistroClientesView extends JFrame {
+    private JLabel lblTitulo;
+    private JLabel lblSubtitulo;
     private JTextField txtNombre;
     private JTextField txtCedula;
     private JTextField txtTelefono;
     private JTextField txtDireccion;
     private JButton btnGuardar;
+    private JButton btnSecundario;
 
-    private final Color colorFondo = new Color(33, 37, 43);         // Fondo gris azulado suave
-    private final Color colorContenedor = new Color(40, 44, 52);    // Campos de texto integrados
+    private final Color colorFondo = new Color(33, 37, 43);
+    private final Color colorContenedor = new Color(40, 44, 52);
     private final Color colorTextoPrincipal = new Color(245, 246, 248);
     private final Color colorTextoMutado = new Color(171, 178, 191);
-    private final Color colorAcento = new Color(79, 110, 242);       // Azul eléctrico sofisticado
+    private final Color colorAzulGuardar = new Color(79, 110, 242);
+    private final Color colorAzulHover = new Color(100, 130, 255);
+    private final Color colorVerdeActualizar = new Color(46, 176, 134);
+    private final Color colorVerdeHover = new Color(60, 200, 155);
     private final Color colorBorde = new Color(62, 68, 81);
+
+    private boolean modoEdicion = false;
+    private ActionListener accionVerClientesListener;
 
     public RegistroClientesView() {
         initUI();
@@ -42,12 +53,12 @@ public class RegistroClientesView extends JFrame {
         panelHeader.setBackground(colorFondo);
         panelHeader.setBorder(new EmptyBorder(0, 0, 25, 0));
 
-        JLabel lblTitulo = new JLabel("Registro de Clientes", SwingConstants.CENTER);
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 26)); // Letras más grandes
+        lblTitulo = new JLabel("Registro de Clientes", SwingConstants.CENTER);
+        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 26));
         lblTitulo.setForeground(colorTextoPrincipal);
 
-        JLabel lblSubtitulo = new JLabel("Ingrese las credenciales del nuevo usuario", SwingConstants.CENTER);
-        lblSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 13)); // Letras más grandes
+        lblSubtitulo = new JLabel("Ingrese las credenciales del nuevo usuario", SwingConstants.CENTER);
+        lblSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         lblSubtitulo.setForeground(colorTextoMutado);
 
         panelHeader.add(lblTitulo);
@@ -68,7 +79,7 @@ public class RegistroClientesView extends JFrame {
 
         panelFormulario.add(crearEtiqueta("Nombre Completo"));
         panelFormulario.add(txtNombre);
-        panelFormulario.add(crearEtiqueta("Cédula de Identidad")); // Limpiado sin el "(10 dígitos)"
+        panelFormulario.add(crearEtiqueta("Cédula de Identidad"));
         panelFormulario.add(txtCedula);
         panelFormulario.add(crearEtiqueta("Teléfono de Contacto"));
         panelFormulario.add(txtTelefono);
@@ -77,19 +88,50 @@ public class RegistroClientesView extends JFrame {
 
         panelPrincipal.add(panelFormulario, BorderLayout.CENTER);
 
-        JPanel panelAcciones = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JPanel panelAcciones = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
         panelAcciones.setBackground(colorFondo);
         panelAcciones.setBorder(new EmptyBorder(30, 0, 0, 0));
 
         btnGuardar = new JButton("Guardar Cliente");
-        btnGuardar.setFont(new Font("Segoe UI", Font.BOLD, 15)); // Botón más grande
+        btnGuardar.setFont(new Font("Segoe UI", Font.BOLD, 14));
         btnGuardar.setForeground(Color.WHITE);
-        btnGuardar.setBackground(colorAcento);
+        btnGuardar.setBackground(colorAzulGuardar);
         btnGuardar.setFocusPainted(false);
-        btnGuardar.setBorder(BorderFactory.createEmptyBorder(12, 45, 12, 45));
+        btnGuardar.setBorder(BorderFactory.createEmptyBorder(12, 25, 12, 25));
         btnGuardar.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
+        btnGuardar.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                btnGuardar.setBackground(modoEdicion ? colorVerdeHover : colorAzulHover);
+            }
+            @Override
+            public void mouseExited(MouseEvent e) {
+                btnGuardar.setBackground(modoEdicion ? colorVerdeActualizar : colorAzulGuardar);
+            }
+        });
+
+        btnSecundario = new JButton("Ver Clientes");
+        btnSecundario.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        btnSecundario.setForeground(colorTextoPrincipal);
+        btnSecundario.setBackground(colorContenedor);
+        btnSecundario.setFocusPainted(false);
+        btnSecundario.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(colorBorde, 1),
+                BorderFactory.createEmptyBorder(11, 25, 11, 25)
+        ));
+        btnSecundario.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        btnSecundario.addActionListener(e -> {
+            if (modoEdicion) {
+                limpiarFormulario();
+            } else if (accionVerClientesListener != null) {
+                accionVerClientesListener.actionPerformed(e);
+            }
+        });
+
         panelAcciones.add(btnGuardar);
+        panelAcciones.add(btnSecundario);
         panelPrincipal.add(panelAcciones, BorderLayout.SOUTH);
 
         add(panelPrincipal);
@@ -97,7 +139,7 @@ public class RegistroClientesView extends JFrame {
 
     private JLabel crearEtiqueta(String texto) {
         JLabel label = new JLabel(texto);
-        label.setFont(new Font("Segoe UI", Font.BOLD, 13)); // Etiquetas más grandes y legibles
+        label.setFont(new Font("Segoe UI", Font.BOLD, 13));
         label.setForeground(colorTextoPrincipal);
         label.setBorder(new EmptyBorder(5, 0, 0, 0));
         return label;
@@ -105,7 +147,7 @@ public class RegistroClientesView extends JFrame {
 
     private JTextField crearCampoTexto() {
         JTextField campo = new JTextField();
-        campo.setFont(new Font("Segoe UI", Font.PLAIN, 15)); // Texto de entrada más grande
+        campo.setFont(new Font("Segoe UI", Font.PLAIN, 15));
         campo.setForeground(Color.WHITE);
         campo.setBackground(colorContenedor);
         campo.setCaretColor(Color.WHITE);
@@ -150,16 +192,44 @@ public class RegistroClientesView extends JFrame {
         });
     }
 
-    public String getNombre() { return txtNombre.getText(); }
+    public String getNombre() { return txtNombre.getText().trim(); }
     public String getCedula() { return txtCedula.getText().trim(); }
     public String getTelefono() { return txtTelefono.getText().trim(); }
-    public String getDireccion() { return txtDireccion.getText(); }
+    public String getDireccion() { return txtDireccion.getText().trim(); }
 
     public void registrarAccionGuardar(ActionListener listener) { btnGuardar.addActionListener(listener); }
+    public void registrarAccionVerClientes(ActionListener listener) { this.accionVerClientesListener = listener; }
+
+    public void cargarDatosEdicion(String cedula, String nombre, String telefono, String direccion) {
+        modoEdicion = true;
+
+        ((AbstractDocument) txtNombre.getDocument()).setDocumentFilter(null);
+        ((AbstractDocument) txtCedula.getDocument()).setDocumentFilter(null);
+        ((AbstractDocument) txtTelefono.getDocument()).setDocumentFilter(null);
+
+        txtCedula.setText(cedula);
+        txtNombre.setText(nombre);
+        txtTelefono.setText(telefono);
+        txtDireccion.setText(direccion);
+
+        configurarFiltroSoloLetras(txtNombre);
+        configurarFiltroSoloNumeros(txtCedula, 10);
+        configurarFiltroSoloNumeros(txtTelefono, 10);
+
+        txtCedula.setEditable(false);
+        lblTitulo.setText("Actualizar Cliente");
+        lblSubtitulo.setText("Modificando los datos del cliente con Cédula: " + cedula);
+        btnGuardar.setText("Actualizar Datos");
+        btnGuardar.setBackground(colorVerdeActualizar);
+        btnSecundario.setText("Cancelar Edición");
+    }
+
     public void mostrarMensajeExito(String mensaje) { JOptionPane.showMessageDialog(this, mensaje, "Éxito", JOptionPane.INFORMATION_MESSAGE); }
     public void mostrarMensajeError(String mensaje) { JOptionPane.showMessageDialog(this, mensaje, "Aviso", JOptionPane.WARNING_MESSAGE); }
 
     public void limpiarFormulario() {
+        modoEdicion = false;
+
         ((AbstractDocument) txtNombre.getDocument()).setDocumentFilter(null);
         ((AbstractDocument) txtCedula.getDocument()).setDocumentFilter(null);
         ((AbstractDocument) txtTelefono.getDocument()).setDocumentFilter(null);
@@ -173,6 +243,12 @@ public class RegistroClientesView extends JFrame {
         configurarFiltroSoloNumeros(txtCedula, 10);
         configurarFiltroSoloNumeros(txtTelefono, 10);
 
+        txtCedula.setEditable(true);
+        lblTitulo.setText("Registro de Clientes");
+        lblSubtitulo.setText("Ingrese las credenciales del nuevo usuario");
+        btnGuardar.setText("Guardar Cliente");
+        btnGuardar.setBackground(colorAzulGuardar);
+        btnSecundario.setText("Ver Clientes");
         txtNombre.requestFocus();
     }
 }
