@@ -1,53 +1,107 @@
 package org.example.controller;
 
-import org.example.model.Cliente;
+import com.mongodb.client.MongoCollection;
+import com.mongodb.client.model.Filters;
+import org.bson.Document;
+import org.example.config.MongoDBConfig;
+import org.example.view.ConsultaClientesView;
 import org.example.view.RegistroClientesView;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ClienteController {
-    private final RegistroClientesView vista;
-    private final Map<String, Cliente> repositorioClientes;
+    private RegistroClientesView vistaRegistro;
+    private ConsultaClientesView vistaConsulta;
+    private MongoCollection<Document> coleccionClientes;
 
-    public ClienteController(RegistroClientesView vista) {
-        this.vista = vista;
-        this.repositorioClientes = new HashMap<>();
-        this.vista.registrarAccionGuardar(e -> procesarRegistro());
+    public ClienteController(RegistroClientesView vistaRegistro, ConsultaClientesView vistaConsulta) {
+        this.vistaRegistro = vistaRegistro;
+        this.vistaConsulta = vistaConsulta;
+
+        try {
+
+            this.coleccionClientes = MongoDBConfig.getDatabase().getCollection("clientes");
+            System.out.println("Colección 'clientes' obtenida correctamente.");
+        } catch (Exception e) {
+            System.err.println("Error al obtener la colección en el Controlador: " + e.getMessage());
+        }
+
+        this.vistaRegistro.registrarAccionGuardar(e -> procesarRegistro());
+
+        this.vistaConsulta.escucharBusqueda(new KeyAdapter() {
+            @Override
+            public void keyReleased(KeyEvent e) {
+                procesarFiltrado();
+            }
+        });
+
+        this.vistaConsulta.escucharBotonRegresar(e -> {
+            vistaConsulta.setVisible(false);
+            vistaRegistro.setVisible(true);
+        });
+
+        procesarFiltrado();
     }
 
     private void procesarRegistro() {
-        String nombre = vista.getNombre().trim();
-        String cedula = vista.getCedula().trim();
-        String telefono = vista.getTelefono().trim();
-        String direccion = vista.getDireccion().trim();
+        String nombre = vistaRegistro.getNombre();
+        String cedula = vistaRegistro.getCedula();
+        String telefono = vistaRegistro.getTelefono();
+        String direccion = vistaRegistro.getDireccion();
 
-        if (nombre.isEmpty() || !nombre.matches("^[a-zA-ZáéíóúÁÉÍÓÚñÑ\\s]+$")) {
-            vista.mostrarMensajeError("El nombre no es válido. Use solo letras.");
-            return;
-        }
-        if (!cedula.matches("^\\d{10}$")) {
-            vista.mostrarMensajeError("La cédula debe contener exactamente 10 números.");
-            return;
-        }
-        if (!telefono.matches("^\\d{9,10}$")) {
-            vista.mostrarMensajeError("El teléfono debe contener entre 9 y 10 dígitos numéricos.");
-            return;
-        }
-        if (direccion.isEmpty()) {
-            vista.mostrarMensajeError("La dirección no puede quedar vacía.");
+        if (nombre.isEmpty() || cedula.length() < 10 || telefono.isEmpty()) {
+            vistaRegistro.mostrarMensajeError("Por favor, complete correctamente los datos requeridos.");
             return;
         }
 
-        if (repositorioClientes.containsKey(cedula)) {
-            vista.mostrarMensajeError("Error: La cédula '" + cedula + "' ya se encuentra registrada.");
-            return;
+        try {
+            Document documentoCliente = new Document("cedula", cedula)
+                    .append("nombre", nombre)
+                    .append("telefono", telefono)
+                    .append("direccion", direccion);
+
+            coleccionClientes.insertOne(documentoCliente);
+            System.out.println("¡Documento insertado con éxito en MongoDB Atlas!");
+
+            vistaRegistro.mostrarMensajeExito("Cliente guardado exitosamente en MongoDB.");
+            vistaRegistro.limpiarFormulario();
+
+            vistaRegistro.setVisible(false);
+            procesarFiltrado();
+            vistaConsulta.setVisible(true);
+
+        } catch (Exception e) {
+            System.err.println("Error grave al insertar el cliente en Atlas: " + e.getMessage());
+            vistaRegistro.mostrarMensajeError("Error de conexión al guardar: " + e.getMessage());
+        }
+    }
+
+    private void procesarFiltrado() {
+        String filtro = vistaConsulta.getTextoBusqueda();
+        List<Object[]> filasEstablecidas = new ArrayList<>();
+
+        try {
+            var query = Filters.or(
+                    Filters.regex("nombre", ".*" + filtro + ".*", "i"),
+                    Filters.regex("cedula", ".*" + filtro + ".*")
+            );
+
+            for (Document doc : coleccionClientes.find(query)) {
+                filasEstablecidas.add(new Object[]{
+                        doc.getString("cedula"),
+                        doc.getString("nombre"),
+                        doc.getString("telefono"),
+                        doc.getString("direccion")
+                });
+            }
+        } catch (Exception e) {
+            System.err.println("Error al consultar datos de Atlas: " + e.getMessage());
         }
 
-        Cliente nuevoCliente = new Cliente(nombre, cedula, telefono, direccion);
-        repositorioClientes.put(cedula, nuevoCliente);
-
-        vista.mostrarMensajeExito("Cliente registrado exitosamente.");
-        vista.limpiarFormulario();
+        Object[][] datosMatriz = filasEstablecidas.toArray(new Object[0][0]);
+        vistaConsulta.actualizarTabla(datosMatriz);
     }
 }
