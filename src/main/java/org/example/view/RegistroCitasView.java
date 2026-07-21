@@ -2,290 +2,160 @@ package org.example.view;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.awt.event.ActionListener;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Date;
+import java.util.ArrayList;
 import java.util.List;
 
-public class RegistroCitasView extends JFrame {
-    private JComboBox<String> comboClientes;
+public class RegistroCitasView extends JDialog {
+
+    private JTextField txtBuscarCliente;
+    private JComboBox<String> cbClientes;
+    private JComboBox<Integer> cbPersonas;
     private JTextField txtFecha;
     private JTextField txtHora;
     private JButton btnAgendar;
-    private JButton btnRegresar;
+    private JButton btnCancelar;
 
-    private final Color colorFondo = new Color(43, 47, 54);
-    private final Color colorContenedor = new Color(53, 58, 66);
-    private final Color colorTextoPrincipal = new Color(245, 246, 248);
-    private final Color colorNeonCian = new Color(0, 229, 255);
-    private final Color colorNeonHover = new Color(0, 200, 220);
-    private final Color colorBordeNormal = new Color(79, 86, 99);
+    private List<String> listaClientesOriginal = new ArrayList<>();
+    private final Color colorAzulOscuro = Color.decode("#153462");
+    private final Color colorTeal = Color.decode("#4FA095");
 
     public RegistroCitasView() {
-        setTitle("Core System - Agendar Cita");
-        setSize(600, 520);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setTitle("Agendar Cita");
+        setSize(480, 480);
         setLocationRelativeTo(null);
-        setResizable(false);
+        setModal(true);
+        setLayout(new BorderLayout());
 
-        JPanel panelPrincipal = new JPanel(new BorderLayout());
-        panelPrincipal.setBackground(colorFondo);
-        panelPrincipal.setBorder(new EmptyBorder(40, 45, 40, 45));
+        JPanel panelHeader = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 15));
+        panelHeader.setBackground(colorAzulOscuro);
+        JLabel lblTitulo = new JLabel("Agendar Nueva Cita");
+        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        lblTitulo.setForeground(Color.WHITE);
+        panelHeader.add(lblTitulo);
 
-        JLabel lblTitulo = new JLabel("Agendar Nueva Cita", SwingConstants.CENTER);
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 30));
-        lblTitulo.setForeground(colorNeonCian);
-        lblTitulo.setBorder(new EmptyBorder(0, 0, 35, 0));
-        panelPrincipal.add(lblTitulo, BorderLayout.NORTH);
+        JPanel panelForm = new JPanel(new GridBagLayout());
+        panelForm.setBackground(Color.decode("#F8FAFC"));
+        panelForm.setBorder(new EmptyBorder(15, 25, 15, 25));
 
-        JPanel panelFormulario = new JPanel(new GridLayout(3, 1, 0, 25));
-        panelFormulario.setBackground(colorFondo);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(6, 6, 6, 6);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
 
-        Font fontEtiquetas = new Font("Segoe UI", Font.BOLD, 18);
-        Font fontCampos = new Font("Segoe UI", Font.PLAIN, 16);
+        Font fontLabel = new Font("Segoe UI", Font.BOLD, 13);
+        Font fontInput = new Font("Segoe UI", Font.PLAIN, 13);
 
-        JPanel panelCliente = new JPanel(new BorderLayout(20, 0));
-        panelCliente.setBackground(colorFondo);
+        gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0.3; gbc.gridwidth = 1;
+        JLabel lblBuscar = new JLabel("Buscar:");
+        lblBuscar.setFont(fontLabel);
+        lblBuscar.setForeground(colorAzulOscuro);
+        panelForm.add(lblBuscar, gbc);
+
+        gbc.gridx = 1; gbc.gridy = 0; gbc.weightx = 0.7; gbc.gridwidth = 2;
+        txtBuscarCliente = new JTextField();
+        txtBuscarCliente.setFont(fontInput);
+        panelForm.add(txtBuscarCliente, gbc);
+
+        gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0.3; gbc.gridwidth = 1;
         JLabel lblCliente = new JLabel("Cliente:");
-        lblCliente.setFont(fontEtiquetas);
-        lblCliente.setForeground(colorTextoPrincipal);
-        lblCliente.setPreferredSize(new Dimension(100, 45));
+        lblCliente.setFont(fontLabel);
+        lblCliente.setForeground(colorAzulOscuro);
+        panelForm.add(lblCliente, gbc);
 
-        comboClientes = new JComboBox<>();
-        comboClientes.setFont(fontCampos);
-        comboClientes.setBackground(colorContenedor);
-        comboClientes.setForeground(Color.WHITE);
-        comboClientes.setBorder(BorderFactory.createLineBorder(colorBordeNormal, 1));
-        panelCliente.add(lblCliente, BorderLayout.WEST);
-        panelCliente.add(comboClientes, BorderLayout.CENTER);
-        panelFormulario.add(panelCliente);
+        gbc.gridx = 1; gbc.gridy = 1; gbc.weightx = 0.7; gbc.gridwidth = 2;
+        cbClientes = new JComboBox<>();
+        cbClientes.setFont(fontInput);
+        panelForm.add(cbClientes, gbc);
 
-        JPanel panelFecha = new JPanel(new BorderLayout(20, 0));
-        panelFecha.setBackground(colorFondo);
+        gbc.gridx = 0; gbc.gridy = 2; gbc.weightx = 0.3; gbc.gridwidth = 1;
+        JLabel lblPersonas = new JLabel("Personas:");
+        lblPersonas.setFont(fontLabel);
+        lblPersonas.setForeground(colorAzulOscuro);
+        panelForm.add(lblPersonas, gbc);
+
+        gbc.gridx = 1; gbc.gridy = 2; gbc.weightx = 0.7; gbc.gridwidth = 2;
+        cbPersonas = new JComboBox<>(new Integer[]{1, 2, 3, 4, 5});
+        cbPersonas.setFont(fontInput);
+        panelForm.add(cbPersonas, gbc);
+
+        gbc.gridx = 0; gbc.gridy = 3; gbc.weightx = 0.3; gbc.gridwidth = 1;
         JLabel lblFecha = new JLabel("Fecha:");
-        lblFecha.setFont(fontEtiquetas);
-        lblFecha.setForeground(colorTextoPrincipal);
-        lblFecha.setPreferredSize(new Dimension(100, 45));
+        lblFecha.setFont(fontLabel);
+        lblFecha.setForeground(colorAzulOscuro);
+        panelForm.add(lblFecha, gbc);
 
-        txtFecha = crearCampoInteractivo("Seleccionar fecha...", fontCampos);
-        txtFecha.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent evt) {
-                abrirCalendarioFlotante();
-            }
-        });
-        panelFecha.add(lblFecha, BorderLayout.WEST);
-        panelFecha.add(txtFecha, BorderLayout.CENTER);
-        panelFormulario.add(panelFecha);
+        gbc.gridx = 1; gbc.gridy = 3; gbc.weightx = 0.7; gbc.gridwidth = 2;
+        txtFecha = new JTextField();
+        txtFecha.setFont(fontInput);
+        panelForm.add(txtFecha, gbc);
 
-        JPanel panelHora = new JPanel(new BorderLayout(20, 0));
-        panelHora.setBackground(colorFondo);
+        gbc.gridx = 0; gbc.gridy = 4; gbc.weightx = 0.3; gbc.gridwidth = 1;
         JLabel lblHora = new JLabel("Hora:");
-        lblHora.setFont(fontEtiquetas);
-        lblHora.setForeground(colorTextoPrincipal);
-        lblHora.setPreferredSize(new Dimension(100, 45));
+        lblHora.setFont(fontLabel);
+        lblHora.setForeground(colorAzulOscuro);
+        panelForm.add(lblHora, gbc);
 
-        txtHora = crearCampoInteractivo("Seleccionar hora...", fontCampos);
-        txtHora.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent evt) {
-                abrirSelectorHoraFlotante();
-            }
-        });
-        panelHora.add(lblHora, BorderLayout.WEST);
-        panelHora.add(txtHora, BorderLayout.CENTER);
-        panelFormulario.add(panelHora);
+        gbc.gridx = 1; gbc.gridy = 4; gbc.weightx = 0.7; gbc.gridwidth = 2;
+        txtHora = new JTextField();
+        txtHora.setFont(fontInput);
+        panelForm.add(txtHora, gbc);
 
-        panelPrincipal.add(panelFormulario, BorderLayout.CENTER);
-
-        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 25, 0));
-        panelBotones.setBackground(colorFondo);
-        panelBotones.setBorder(new EmptyBorder(40, 0, 0, 0));
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 15));
+        panelBotones.setBackground(Color.WHITE);
 
         btnAgendar = new JButton("Agendar Cita");
-        btnAgendar.setFont(new Font("Segoe UI", Font.BOLD, 15));
-        btnAgendar.setForeground(Color.BLACK);
-        btnAgendar.setBackground(colorNeonCian);
+        btnAgendar.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnAgendar.setBackground(colorTeal);
+        btnAgendar.setForeground(Color.WHITE);
         btnAgendar.setFocusPainted(false);
-        btnAgendar.setBorder(BorderFactory.createEmptyBorder(12, 35, 12, 35));
         btnAgendar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnAgendar.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) { btnAgendar.setBackground(colorNeonHover); }
-            @Override
-            public void mouseExited(MouseEvent e) { btnAgendar.setBackground(colorNeonCian); }
-        });
 
-        btnRegresar = new JButton("Regresar");
-        btnRegresar.setFont(new Font("Segoe UI", Font.BOLD, 15));
-        btnRegresar.setForeground(colorTextoPrincipal);
-        btnRegresar.setBackground(colorContenedor);
-        btnRegresar.setFocusPainted(false);
-        btnRegresar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(colorBordeNormal, 1),
-                BorderFactory.createEmptyBorder(11, 35, 11, 35)
-        ));
-        btnRegresar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnRegresar.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                btnRegresar.setBorder(BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(colorNeonCian, 1),
-                        BorderFactory.createEmptyBorder(11, 35, 11, 35)
-                ));
-            }
-            @Override
-            public void mouseExited(MouseEvent e) {
-                btnRegresar.setBorder(BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(colorBordeNormal, 1),
-                        BorderFactory.createEmptyBorder(11, 35, 11, 35)
-                ));
-            }
-        });
+        btnCancelar = new JButton("Cancelar");
+        btnCancelar.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnCancelar.setBackground(Color.decode("#64748B"));
+        btnCancelar.setForeground(Color.WHITE);
+        btnCancelar.setFocusPainted(false);
+        btnCancelar.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         panelBotones.add(btnAgendar);
-        panelBotones.add(btnRegresar);
-        panelPrincipal.add(panelBotones, BorderLayout.SOUTH);
+        panelBotones.add(btnCancelar);
 
-        add(panelPrincipal);
+        add(panelHeader, BorderLayout.NORTH);
+        add(panelForm, BorderLayout.CENTER);
+        add(panelBotones, BorderLayout.SOUTH);
+
+        configurarFiltroBusqueda();
     }
 
-    private JTextField crearCampoInteractivo(String textoFijo, Font fuente) {
-        JTextField campo = new JTextField(textoFijo);
-        campo.setFont(fuente);
-        campo.setForeground(colorTextoPrincipal);
-        campo.setBackground(colorContenedor);
-        campo.setEditable(false);
-        campo.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        campo.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(colorBordeNormal, 1),
-                BorderFactory.createEmptyBorder(8, 15, 8, 15)
-        ));
+    private void configurarFiltroBusqueda() {
+        txtBuscarCliente.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) { filtrar(); }
+            @Override
+            public void removeUpdate(DocumentEvent e) { filtrar(); }
+            @Override
+            public void changedUpdate(DocumentEvent e) { filtrar(); }
 
-        campo.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                campo.setBorder(BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(colorNeonCian, 1),
-                        BorderFactory.createEmptyBorder(8, 15, 8, 15)
-                ));
-            }
-            @Override
-            public void mouseExited(MouseEvent e) {
-                campo.setBorder(BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(colorBordeNormal, 1),
-                        BorderFactory.createEmptyBorder(8, 15, 8, 15)
-                ));
+            private void filtrar() {
+                String texto = txtBuscarCliente.getText().trim().toLowerCase();
+                cbClientes.removeAllItems();
+                for (String cliente : listaClientesOriginal) {
+                    if (cliente.toLowerCase().contains(texto)) {
+                        cbClientes.addItem(cliente);
+                    }
+                }
             }
         });
-        return campo;
-    }
-
-    private void abrirCalendarioFlotante() {
-        JDialog dialogo = new JDialog(this, "Seleccionar Fecha", true);
-        dialogo.setSize(420, 320);
-        dialogo.setLocationRelativeTo(this);
-        dialogo.setLayout(new BorderLayout());
-
-        JPanel panelContenido = new JPanel(new GridLayout(4, 1, 10, 15));
-        panelContenido.setBackground(colorFondo);
-        panelContenido.setBorder(new EmptyBorder(25, 25, 25, 25));
-
-        JLabel lblInfo = new JLabel("Elija el año, mes y día de la cita:", SwingConstants.CENTER);
-        lblInfo.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        lblInfo.setForeground(colorTextoPrincipal);
-        panelContenido.add(lblInfo);
-
-        SpinnerModel modeloFecha = new SpinnerDateModel(new Date(), null, null, Calendar.DAY_OF_MONTH);
-        JSpinner spinner = new JSpinner(modeloFecha);
-        spinner.setFont(new Font("Segoe UI", Font.BOLD, 18));
-        JSpinner.DateEditor editor = new JSpinner.DateEditor(spinner, "dd 'de' MMMM 'de' yyyy");
-        spinner.setEditor(editor);
-
-        JComponent compEditor = spinner.getEditor();
-        if(compEditor instanceof JSpinner.DefaultEditor) {
-            JTextField txt = ((JSpinner.DefaultEditor) compEditor).getTextField();
-            txt.setBackground(colorContenedor);
-            txt.setForeground(Color.WHITE);
-            txt.setHorizontalAlignment(JTextField.CENTER);
-        }
-        spinner.setBorder(BorderFactory.createLineBorder(colorNeonCian, 1));
-        panelContenido.add(spinner);
-
-        panelContenido.add(new JLabel(""));
-
-        JButton btnSeleccionar = new JButton("Confirmar Fecha");
-        btnSeleccionar.setFont(new Font("Segoe UI", Font.BOLD, 15));
-        btnSeleccionar.setBackground(colorNeonCian);
-        btnSeleccionar.setForeground(Color.BLACK);
-        btnSeleccionar.setFocusPainted(false);
-        btnSeleccionar.addActionListener(e -> {
-            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
-            txtFecha.setText(sdf.format(spinner.getValue()));
-            dialogo.dispose();
-        });
-        panelContenido.add(btnSeleccionar);
-
-        dialogo.add(panelContenido, BorderLayout.CENTER);
-        dialogo.setVisible(true);
-    }
-
-    private void abrirSelectorHoraFlotante() {
-        JDialog dialogo = new JDialog(this, "Seleccionar Hora", true);
-        dialogo.setSize(380, 280);
-        dialogo.setLocationRelativeTo(this);
-        dialogo.setLayout(new BorderLayout());
-
-        JPanel panelContenido = new JPanel(new GridLayout(4, 1, 10, 15));
-        panelContenido.setBackground(colorFondo);
-        panelContenido.setBorder(new EmptyBorder(25, 25, 25, 25));
-
-        JLabel lblInfo = new JLabel("Defina la hora de atención:", SwingConstants.CENTER);
-        lblInfo.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        lblInfo.setForeground(colorTextoPrincipal);
-        panelContenido.add(lblInfo);
-
-        JSpinner spinner = new JSpinner(new SpinnerDateModel());
-        spinner.setFont(new Font("Segoe UI", Font.BOLD, 22));
-        JSpinner.DateEditor editor = new JSpinner.DateEditor(spinner, "HH:mm");
-        spinner.setEditor(editor);
-
-        JComponent compEditor = spinner.getEditor();
-        if(compEditor instanceof JSpinner.DefaultEditor) {
-            JTextField txt = ((JSpinner.DefaultEditor) compEditor).getTextField();
-            txt.setBackground(colorContenedor);
-            txt.setForeground(Color.WHITE);
-            txt.setHorizontalAlignment(JTextField.CENTER);
-        }
-        spinner.setBorder(BorderFactory.createLineBorder(colorNeonCian, 1));
-        panelContenido.add(spinner);
-
-        panelContenido.add(new JLabel(""));
-
-        JButton btnSeleccionar = new JButton("Confirmar Hora");
-        btnSeleccionar.setFont(new Font("Segoe UI", Font.BOLD, 15));
-        btnSeleccionar.setBackground(colorNeonCian);
-        btnSeleccionar.setForeground(Color.BLACK);
-        btnSeleccionar.setFocusPainted(false);
-        btnSeleccionar.addActionListener(e -> {
-            SimpleDateFormat sdf = new SimpleDateFormat("HH:mm");
-            txtHora.setText(sdf.format(spinner.getValue()));
-            dialogo.dispose();
-        });
-        panelContenido.add(btnSeleccionar);
-
-        dialogo.add(panelContenido, BorderLayout.CENTER);
-        dialogo.setVisible(true);
     }
 
     public void actualizarClientes(List<String> clientes) {
-        comboClientes.removeAllItems();
+        this.listaClientesOriginal = new ArrayList<>(clientes);
+        cbClientes.removeAllItems();
         for (String c : clientes) {
-            comboClientes.addItem(c);
+            cbClientes.addItem(c);
         }
     }
 
@@ -294,13 +164,24 @@ public class RegistroCitasView extends JFrame {
         txtHora.setText(hora);
     }
 
-    public String getClienteSeleccionado() { return (String) comboClientes.getSelectedItem(); }
+    public String getClienteSeleccionado() { return (String) cbClientes.getSelectedItem(); }
     public String getFechaSeleccionada() { return txtFecha.getText().trim(); }
     public String getHoraSeleccionada() { return txtHora.getText().trim(); }
+    public int getNumPersonas() { return (Integer) cbPersonas.getSelectedItem(); }
 
     public void registrarAccionAgendar(ActionListener listener) { btnAgendar.addActionListener(listener); }
-    public void registrarAccionRegresar(ActionListener listener) { btnRegresar.addActionListener(listener); }
+    public void registrarAccionRegresar(ActionListener listener) { btnCancelar.addActionListener(listener); }
 
-    public void mostrarMensajeExito(String msg) { JOptionPane.showMessageDialog(this, msg, "Éxito", JOptionPane.INFORMATION_MESSAGE); }
-    public void mostrarMensajeError(String msg) { JOptionPane.showMessageDialog(this, msg, "Error", JOptionPane.ERROR_MESSAGE); }
+    public void seleccionarClientePorTexto(String textoCliente) {
+        txtBuscarCliente.setText("");
+        cbClientes.setSelectedItem(textoCliente);
+    }
+
+    public void mostrarMensajeExito(String msg) {
+        JOptionPane.showMessageDialog(this, msg, "Éxito", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    public void mostrarMensajeError(String msg) {
+        JOptionPane.showMessageDialog(this, msg, "Error", JOptionPane.ERROR_MESSAGE);
+    }
 }

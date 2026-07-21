@@ -1,5 +1,11 @@
 package org.example.view;
 
+import org.example.controller.CitaController;
+import org.example.controller.ClienteController;
+import org.example.model.Cita;
+import org.example.model.Cliente;
+import org.example.model.Servicio;
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -7,292 +13,418 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.function.BiConsumer;
+import java.awt.event.MouseEvent;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
 
 public class AgendaView extends JFrame {
 
-    private JButton btnDiaria;
-    private JButton btnSemanal;
-    private JButton btnRegresar;
-    private JTable tablaCalendario;
-    private DefaultTableModel modeloCalendario;
+    @FunctionalInterface
+    public interface CasillaSeleccionadaListener {
+        void onSeleccion(String fecha, String hora, Cita citaExistente);
+    }
 
-    private final Color colorPrimarioAzul = Color.decode("#153462");
-    private final Color colorAccentTeal = Color.decode("#4FA095");
-    private final Color colorSageClaro = Color.decode("#BAD1C2");
-    private final Color colorCremaFondo = Color.decode("#F6F6C9");
-    private final Color colorGrisTexto = Color.decode("#64748B");
-    private final Color colorTituloTabla = Color.decode("#2B3674");
+    private JTable tablaCalendario;
+    private DefaultTableModel modeloTabla;
+    private JLabel lblTitulo;
+    private JButton btnRegresar;
+    private JButton btnHistorial;
+
+    private CitaController citaController;
+    private ClienteController clienteController;
+
+    private Set<String> citasPagadas = new HashSet<>();
+
+    private final Color colorAzulOscuro = Color.decode("#153462");
+    private final Color colorVerdePagado = Color.decode("#D1FAE5");
+    private final Color colorVerdeTexto = Color.decode("#065F46");
+    private final Color colorTeal = Color.decode("#4FA095");
+
+    private final String[] fechasSemana = {
+            "", "2026-07-20", "2026-07-21", "2026-07-22", "2026-07-23", "2026-07-24", "2026-07-25", "2026-07-26"
+    };
 
     public AgendaView() {
         setTitle("Dashboard de Citas - Agenda Profesional");
-        setSize(1050, 720);
+        setSize(1100, 680);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
         JPanel panelLateral = new JPanel();
-        panelLateral.setBackground(colorPrimarioAzul);
-        panelLateral.setPreferredSize(new Dimension(210, 0));
-        panelLateral.setLayout(new BoxLayout(panelLateral, BoxLayout.Y_AXIS));
-        panelLateral.setBorder(new EmptyBorder(25, 20, 25, 20));
+        panelLateral.setBackground(colorAzulOscuro);
+        panelLateral.setPreferredSize(new Dimension(220, 680));
+        panelLateral.setLayout(new FlowLayout(FlowLayout.CENTER, 0, 20));
+        panelLateral.setBorder(new EmptyBorder(25, 10, 20, 10));
 
-        JLabel lblTituloMenu = new JLabel("Menú Principal");
-        lblTituloMenu.setForeground(Color.WHITE);
-        lblTituloMenu.setFont(new Font("Segoe UI", Font.BOLD, 18));
-        lblTituloMenu.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel lblMenu = new JLabel("Menú Principal");
+        lblMenu.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        lblMenu.setForeground(Color.WHITE);
+        panelLateral.add(lblMenu);
 
-        btnRegresar = new JButton("Regresar al Inicio");
-        btnRegresar.setMaximumSize(new Dimension(170, 42));
-        btnRegresar.setBackground(Color.WHITE);
-        btnRegresar.setForeground(colorPrimarioAzul);
-        btnRegresar.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnRegresar.setFocusPainted(false);
-        btnRegresar.setAlignmentX(Component.CENTER_ALIGNMENT);
-        btnRegresar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnHistorial = crearBotonMenu("Historial Reportes", colorTeal);
+        btnRegresar = crearBotonMenu("Regresar al Inicio", Color.WHITE);
+        btnRegresar.setForeground(colorAzulOscuro);
 
-        panelLateral.add(lblTituloMenu);
-        panelLateral.add(Box.createRigidArea(new Dimension(0, 40)));
+        panelLateral.add(btnHistorial);
         panelLateral.add(btnRegresar);
 
-        JPanel panelCentral = new JPanel();
-        panelCentral.setBackground(Color.decode("#F8FAFC"));
-        panelCentral.setLayout(new BorderLayout(20, 20));
-        panelCentral.setBorder(new EmptyBorder(20, 20, 20, 20));
+        // Panel Central
+        JPanel panelCentral = new JPanel(new BorderLayout());
+        panelCentral.setBackground(Color.WHITE);
 
-        JPanel panelSuperior = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 0));
-        panelSuperior.setBackground(Color.decode("#F8FAFC"));
+        JPanel panelHeader = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 15));
+        panelHeader.setBackground(Color.WHITE);
 
-        JLabel lblTitulo = new JLabel("Calendario de Citas");
+        lblTitulo = new JLabel("Calendario de Citas");
         lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 26));
-        lblTitulo.setForeground(colorTituloTabla);
+        lblTitulo.setForeground(colorAzulOscuro);
+        panelHeader.add(lblTitulo);
 
-        btnDiaria = new JButton("Vista Diaria");
-        btnSemanal = new JButton("Vista Semanal");
-
-        configurarBotonSuperior(btnDiaria);
-        configurarBotonSuperior(btnSemanal);
-
-        panelSuperior.add(lblTitulo);
-        panelSuperior.add(Box.createRigidArea(new Dimension(30, 0)));
-        panelSuperior.add(btnDiaria);
-        panelSuperior.add(btnSemanal);
-
-        String[] columnas = {"Hora", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"};
-        modeloCalendario = new DefaultTableModel(columnas, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
+        String[] columnas = {
+                "Hora",
+                "<html><center><font size='4'><b>Lunes</b></font><br><font size='3' color='#153462'>20/07/2026</font></center></html>",
+                "<html><center><font size='4'><b>Martes</b></font><br><font size='3' color='#153462'>21/07/2026</font></center></html>",
+                "<html><center><font size='4'><b>Miércoles</b></font><br><font size='3' color='#153462'>22/07/2026</font></center></html>",
+                "<html><center><font size='4'><b>Jueves</b></font><br><font size='3' color='#153462'>23/07/2026</font></center></html>",
+                "<html><center><font size='4'><b>Viernes</b></font><br><font size='3' color='#153462'>24/07/2026</font></center></html>",
+                "<html><center><font size='4'><b>Sábado</b></font><br><font size='3' color='#153462'>25/07/2026</font></center></html>",
+                "<html><center><font size='4'><b>Domingo</b></font><br><font size='3' color='#153462'>26/07/2026</font></center></html>"
         };
 
-        tablaCalendario = new JTable(modeloCalendario);
-        tablaCalendario.setRowHeight(48);
-        tablaCalendario.getTableHeader().setPreferredSize(new Dimension(0, 58));
-        tablaCalendario.getTableHeader().setBackground(Color.WHITE);
-        tablaCalendario.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        tablaCalendario.setSelectionBackground(colorSageClaro);
-        tablaCalendario.setSelectionForeground(colorPrimarioAzul);
-        tablaCalendario.setGridColor(Color.decode("#E2E8F0"));
+        modeloTabla = new DefaultTableModel(columnas, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) { return false; }
+        };
 
-        DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
-        centerRenderer.setHorizontalAlignment(JLabel.CENTER);
-        for (int i = 0; i < tablaCalendario.getColumnCount(); i++) {
-            tablaCalendario.getColumnModel().getColumn(i).setCellRenderer(centerRenderer);
+        String[] horas = {"06:00", "07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00"};
+        for (String h : horas) {
+            modeloTabla.addRow(new Object[]{h, "", "", "", "", "", "", ""});
         }
 
-        actualizarFechasHeader();
-        limpiarCitas();
+        tablaCalendario = new JTable(modeloTabla);
+        tablaCalendario.setRowHeight(45);
+        tablaCalendario.getTableHeader().setPreferredSize(new Dimension(0, 50));
+        tablaCalendario.getTableHeader().setBackground(Color.WHITE);
+        tablaCalendario.getTableHeader().setForeground(colorAzulOscuro);
+        tablaCalendario.setGridColor(Color.decode("#E2E8F0"));
 
-        JScrollPane scrollTabla = new JScrollPane(tablaCalendario);
-        scrollTabla.getViewport().setBackground(Color.WHITE);
-        scrollTabla.setBorder(BorderFactory.createLineBorder(Color.decode("#E2E8F0")));
+        tablaCalendario.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col) {
+                JLabel c = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
+                c.setHorizontalAlignment(SwingConstants.CENTER);
 
-        panelCentral.add(panelSuperior, BorderLayout.NORTH);
-        panelCentral.add(scrollTabla, BorderLayout.CENTER);
+                if (col == 0) {
+                    c.setFont(new Font("Segoe UI", Font.BOLD, 15));
+                    c.setForeground(colorAzulOscuro);
+                    c.setBackground(Color.decode("#F8FAFC"));
+                } else {
+                    if (value != null && !value.toString().trim().isEmpty()) {
+                        String claveCita = row + "_" + col;
+                        if (citasPagadas.contains(claveCita)) {
+                            c.setBackground(colorVerdePagado);
+                            c.setForeground(colorVerdeTexto);
+                            c.setFont(new Font("Segoe UI", Font.BOLD, 15));
+                        } else {
+                            c.setBackground(Color.WHITE);
+                            c.setForeground(Color.BLACK);
+                            c.setFont(new Font("Segoe UI", Font.BOLD, 14));
+                        }
+                    } else {
+                        c.setBackground(Color.WHITE);
+                        c.setForeground(Color.BLACK);
+                    }
+                }
+                return c;
+            }
+        });
+
+        JScrollPane scroll = new JScrollPane(tablaCalendario);
+        scroll.setBorder(BorderFactory.createEmptyBorder(10, 20, 20, 20));
+        scroll.getViewport().setBackground(Color.WHITE);
+
+        panelCentral.add(panelHeader, BorderLayout.NORTH);
+        panelCentral.add(scroll, BorderLayout.CENTER);
 
         add(panelLateral, BorderLayout.WEST);
         add(panelCentral, BorderLayout.CENTER);
     }
 
-    private void configurarBotonSuperior(JButton boton) {
-        boton.setBackground(Color.WHITE);
-        boton.setForeground(colorPrimarioAzul);
-        boton.setFocusPainted(false);
-        boton.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        boton.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(colorAccentTeal, 1),
-                new EmptyBorder(8, 16, 8, 16)
-        ));
-        boton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    private JButton crearBotonMenu(String texto, Color bg) {
+        JButton btn = new JButton(texto);
+        btn.setBackground(bg);
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btn.setFocusPainted(false);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btn.setPreferredSize(new Dimension(180, 42));
+        return btn;
     }
 
-    public void actualizarFechasHeader() {
-        LocalDate lunesDeEstaSemana = LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-        String[] dias = {"Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"};
-
-        tablaCalendario.getColumnModel().getColumn(0).setHeaderValue("<html><center><b>Hora</b></center></html>");
-        for (int i = 0; i < 7; i++) {
-            LocalDate diaCalculado = lunesDeEstaSemana.plusDays(i);
-            String tituloColumna = "<html><center><font size='4' color='#153462'><b>" + dias[i] + "</b></font><br>" +
-                    "<font size='2' color='#4FA095'>" + diaCalculado.format(formatoFecha) + "</font></center></html>";
-            tablaCalendario.getColumnModel().getColumn(i + 1).setHeaderValue(tituloColumna);
-        }
-        tablaCalendario.getTableHeader().repaint();
-    }
-
-    public String obtenerFechaPorColumna(int columna) {
-        if (columna < 1 || columna > 7) return "";
-        LocalDate lunesDeEstaSemana = LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        LocalDate diaCalculado = lunesDeEstaSemana.plusDays(columna - 1);
-        return diaCalculado.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
-    }
-
-    public void mostrarPerfilCliente(String nombre, String cedula, String telefono, String direccion, String fecha, String hora, String servicio, String descripcion, BiConsumer<String, String> alGuardarNotas, Runnable alAñadirCita) {
-        JDialog dialog = new JDialog(this, "Información del Cliente", true);
-        dialog.setSize(400, 610);
+    public void mostrarConfirmacionAgendar(String fecha, String hora, Consumer<Boolean> callback) {
+        JDialog dialog = new JDialog(this, "Agendar Cita", true);
+        dialog.setSize(380, 220);
         dialog.setLocationRelativeTo(this);
-        dialog.setResizable(false);
         dialog.setLayout(new BorderLayout());
 
-        JPanel panelCard = new JPanel(null);
-        panelCard.setBackground(Color.WHITE);
+        JPanel panelContenido = new JPanel();
+        panelContenido.setLayout(new BoxLayout(panelContenido, BoxLayout.Y_AXIS));
+        panelContenido.setBorder(new EmptyBorder(20, 25, 15, 25));
+        panelContenido.setBackground(Color.WHITE);
 
-        JPanel panelBanner = new JPanel();
-        panelBanner.setBackground(colorPrimarioAzul);
-        panelBanner.setBounds(0, 0, 400, 105);
-        panelCard.add(panelBanner);
+        JLabel lblTituloDiag = new JLabel("¿Desea agendar cita?");
+        lblTituloDiag.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        lblTituloDiag.setForeground(colorAzulOscuro);
+        lblTituloDiag.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel panelAvatar = new JPanel(new GridBagLayout());
-        panelAvatar.setBackground(colorAccentTeal);
-        panelAvatar.setBounds(155, 55, 85, 85);
-        panelAvatar.setBorder(BorderFactory.createLineBorder(Color.WHITE, 4));
+        JLabel lblFecha = new JLabel("Fecha: " + fecha);
+        lblFecha.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        lblFecha.setForeground(Color.decode("#475569"));
+        lblFecha.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        String inicial = nombre.isEmpty() ? "U" : nombre.substring(0, 1).toUpperCase();
-        JLabel lblInicial = new JLabel(inicial);
-        lblInicial.setFont(new Font("Segoe UI", Font.BOLD, 38));
-        lblInicial.setForeground(Color.WHITE);
-        panelAvatar.add(lblInicial);
-        panelCard.add(panelAvatar);
+        JLabel lblHora = new JLabel("Hora: " + hora);
+        lblHora.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        lblHora.setForeground(Color.decode("#475569"));
+        lblHora.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        panelCard.setComponentZOrder(panelAvatar, 0);
-        panelCard.setComponentZOrder(panelBanner, 1);
+        panelContenido.add(lblTituloDiag);
+        panelContenido.add(Box.createRigidArea(new Dimension(0, 10)));
+        panelContenido.add(lblFecha);
+        panelContenido.add(Box.createRigidArea(new Dimension(0, 4)));
+        panelContenido.add(lblHora);
 
-        JLabel lblNombre = new JLabel(nombre, SwingConstants.CENTER);
-        lblNombre.setFont(new Font("Segoe UI", Font.BOLD, 22));
-        lblNombre.setForeground(Color.decode("#0F172A"));
-        lblNombre.setBounds(10, 150, 380, 30);
-        panelCard.add(lblNombre);
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 12));
+        panelBotones.setBackground(Color.decode("#F8FAFC"));
 
-        JLabel lblTag = new JLabel("@cliente_verificado", SwingConstants.CENTER);
-        lblTag.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        lblTag.setForeground(colorAccentTeal);
-        lblTag.setBounds(10, 178, 380, 20);
-        panelCard.add(lblTag);
+        JButton btnCancelar = new JButton("Cancelar");
+        btnCancelar.setBackground(Color.decode("#EF4444"));
+        btnCancelar.setForeground(Color.WHITE);
+        btnCancelar.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnCancelar.setFocusPainted(false);
 
-        JSeparator sep = new JSeparator();
-        sep.setBounds(30, 205, 340, 2);
-        sep.setForeground(Color.decode("#F1F5F9"));
-        panelCard.add(sep);
+        JButton btnConfirmar = new JButton("Agendar");
+        btnConfirmar.setBackground(colorTeal);
+        btnConfirmar.setForeground(Color.WHITE);
+        btnConfirmar.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnConfirmar.setFocusPainted(false);
 
-        int startY = 215;
-        int rowHeight = 26;
-        panelCard.add(crearFilaInfo("Cédula Identidad", cedula, startY));
-        panelCard.add(crearFilaInfo("Teléfono Móvil", telefono, startY + rowHeight));
-        panelCard.add(crearFilaInfo("Domicilio", direccion, startY + (rowHeight * 2)));
-        panelCard.add(crearFilaInfo("Fecha Asignada", fecha, startY + (rowHeight * 3)));
-        panelCard.add(crearFilaInfo("Bloque Horario", hora, startY + (rowHeight * 4)));
-        panelCard.add(crearFilaInfo("Tipo de Servicio", servicio, startY + (rowHeight * 5)));
+        btnConfirmar.addActionListener(e -> { dialog.dispose(); callback.accept(true); });
+        btnCancelar.addActionListener(e -> { dialog.dispose(); callback.accept(false); });
 
-        JLabel lblDescTitulo = new JLabel("Descripción / Notas Internas (Editable):");
-        lblDescTitulo.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblDescTitulo.setForeground(colorPrimarioAzul);
-        lblDescTitulo.setBounds(40, 385, 320, 20);
-        panelCard.add(lblDescTitulo);
+        panelBotones.add(btnCancelar);
+        panelBotones.add(btnConfirmar);
 
-        JTextArea txtDesc = new JTextArea(descripcion);
-        txtDesc.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        txtDesc.setForeground(Color.decode("#1E293B"));
-        txtDesc.setBackground(colorCremaFondo);
-        txtDesc.setLineWrap(true);
-        txtDesc.setWrapStyleWord(true);
-        txtDesc.setEditable(true);
-        txtDesc.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-
-        JScrollPane scrollDesc = new JScrollPane(txtDesc);
-        scrollDesc.setBounds(40, 410, 320, 65);
-        scrollDesc.setBorder(BorderFactory.createLineBorder(colorSageClaro));
-        panelCard.add(scrollDesc);
-
-        JButton btnNuevaCita = new JButton("Añadir Cita");
-        btnNuevaCita.setBounds(40, 495, 150, 40);
-        btnNuevaCita.setBackground(colorAccentTeal);
-        btnNuevaCita.setForeground(Color.WHITE);
-        btnNuevaCita.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnNuevaCita.setFocusPainted(false);
-        btnNuevaCita.setBorder(BorderFactory.createEmptyBorder());
-        btnNuevaCita.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnNuevaCita.addActionListener(e -> {
-            dialog.dispose();
-            alAñadirCita.run();
-        });
-        panelCard.add(btnNuevaCita);
-
-        JButton btnGuardar = new JButton("Guardar y Cerrar");
-        btnGuardar.setBounds(210, 495, 150, 40);
-        btnGuardar.setBackground(colorPrimarioAzul);
-        btnGuardar.setForeground(Color.WHITE);
-        btnGuardar.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnGuardar.setFocusPainted(false);
-        btnGuardar.setBorder(BorderFactory.createEmptyBorder());
-        btnGuardar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnGuardar.addActionListener(e -> {
-            alGuardarNotas.accept(cedula, txtDesc.getText());
-            dialog.dispose();
-        });
-        panelCard.add(btnGuardar);
-
-        dialog.add(panelCard, BorderLayout.CENTER);
+        dialog.add(panelContenido, BorderLayout.CENTER);
+        dialog.add(panelBotones, BorderLayout.SOUTH);
         dialog.setVisible(true);
     }
 
-    private JPanel crearFilaInfo(String titulo, String valor, int y) {
-        JPanel fila = new JPanel(null);
-        fila.setBackground(Color.WHITE);
-        fila.setBounds(40, y, 320, 24);
+    public void mostrarPerfilCliente(Cliente cliente, Cita cita, Servicio servicio, Consumer<String> callback) {
+        JDialog dialog = new JDialog(this, "Información del Cliente", true);
+        dialog.setSize(380, 560);
+        dialog.setLocationRelativeTo(this);
+        dialog.setLayout(new BorderLayout());
 
-        JLabel lblT = new JLabel(titulo + ":");
-        lblT.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblT.setForeground(colorGrisTexto);
-        lblT.setBounds(0, 0, 115, 24);
+        Color colorRojo = Color.decode("#EF4444");
 
-        JLabel lblV = new JLabel(valor);
-        lblV.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        lblV.setForeground(Color.decode("#334155"));
-        lblV.setBounds(120, 0, 200, 24);
+        JPanel panelHeader = new JPanel();
+        panelHeader.setLayout(new BoxLayout(panelHeader, BoxLayout.Y_AXIS));
+        panelHeader.setBackground(colorAzulOscuro);
+        panelHeader.setBorder(new EmptyBorder(20, 20, 20, 20));
 
-        fila.add(lblT);
-        fila.add(lblV);
-        return fila;
+        String nombreCliente = (cliente != null && cliente.getNombre() != null) ? cliente.getNombre() : "Cliente";
+        String inicial = nombreCliente.isEmpty() ? "?" : nombreCliente.substring(0, 1).toUpperCase();
+
+        JLabel lblAvatar = new JLabel(inicial, SwingConstants.CENTER);
+        lblAvatar.setOpaque(true);
+        lblAvatar.setBackground(Color.WHITE);
+        lblAvatar.setForeground(colorAzulOscuro);
+        lblAvatar.setFont(new Font("Segoe UI", Font.BOLD, 28));
+        lblAvatar.setPreferredSize(new Dimension(64, 64));
+        lblAvatar.setMaximumSize(new Dimension(64, 64));
+        lblAvatar.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel lblNombre = new JLabel(nombreCliente);
+        lblNombre.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        lblNombre.setForeground(Color.WHITE);
+        lblNombre.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        panelHeader.add(lblAvatar);
+        panelHeader.add(Box.createVerticalStrut(10));
+        panelHeader.add(lblNombre);
+
+        JPanel panelDetalles = new JPanel();
+        panelDetalles.setLayout(new BoxLayout(panelDetalles, BoxLayout.Y_AXIS));
+        panelDetalles.setBackground(Color.decode("#F8FAFC"));
+        panelDetalles.setBorder(new EmptyBorder(20, 25, 20, 25));
+
+        String cedula = (cliente != null) ? cliente.getCedula() : (cita != null ? cita.getCedulaCliente() : "N/A");
+        String telefono = "N/A";
+        if (cliente != null) {
+            try {
+
+                telefono = (String) cliente.getClass().getMethod("getTelefono").invoke(cliente);
+            } catch (Exception ex) {
+                telefono = "N/A";
+            }
+        }
+
+        agregarFilaDetalle(panelDetalles, "Cédula:", cedula);
+        agregarFilaDetalle(panelDetalles, "Teléfono:", telefono);
+        agregarFilaDetalle(panelDetalles, "Fecha:", cita != null ? cita.getFecha() : "N/A");
+        agregarFilaDetalle(panelDetalles, "Hora:", cita != null ? cita.getHora() : "N/A");
+        agregarFilaDetalle(panelDetalles, "Personas:", cita != null ? String.valueOf(cita.getNumPersonas()) : "1");
+
+        if (servicio != null) {
+            panelDetalles.add(Box.createVerticalStrut(10));
+            JSeparator sep = new JSeparator();
+            sep.setMaximumSize(new Dimension(320, 2));
+            panelDetalles.add(sep);
+            panelDetalles.add(Box.createVerticalStrut(10));
+
+            JLabel lblEstado = new JLabel("  ✓ SERVICIO PAGADO  ");
+            lblEstado.setOpaque(true);
+            lblEstado.setBackground(colorVerdePagado);
+            lblEstado.setForeground(colorVerdeTexto);
+            lblEstado.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            lblEstado.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+            panelDetalles.add(lblEstado);
+            panelDetalles.add(Box.createVerticalStrut(10));
+
+            agregarFilaDetalle(panelDetalles, "Servicio:", servicio.getTipoServicio());
+            agregarFilaDetalle(panelDetalles, "Monto Pagado:", "$" + String.format("%.2f", servicio.getCosto()));
+        }
+
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 15));
+        panelBotones.setBackground(Color.WHITE);
+
+        if (servicio == null) {
+            JButton btnServicio = crearBotonModal("Servicio", colorTeal);
+            btnServicio.addActionListener(e -> {
+                dialog.dispose();
+                callback.accept("SERVICIO");
+            });
+            panelBotones.add(btnServicio);
+        }
+
+        JButton btnReagendar = crearBotonModal("Reagendar", colorAzulOscuro);
+        btnReagendar.addActionListener(e -> {
+            dialog.dispose();
+            callback.accept("REAGENDAR");
+        });
+
+        JButton btnCancelar = crearBotonModal("Cancelar Cita", colorRojo);
+        btnCancelar.addActionListener(e -> {
+            dialog.dispose();
+            callback.accept("CANCELAR");
+        });
+
+        panelBotones.add(btnReagendar);
+        panelBotones.add(btnCancelar);
+
+        dialog.add(panelHeader, BorderLayout.NORTH);
+        dialog.add(panelDetalles, BorderLayout.CENTER);
+        dialog.add(panelBotones, BorderLayout.SOUTH);
+
+        dialog.setVisible(true);
     }
 
+    private void agregarFilaDetalle(JPanel container, String titulo, String valor) {
+        JPanel fila = new JPanel(new BorderLayout());
+        fila.setOpaque(false);
+        fila.setMaximumSize(new Dimension(320, 24));
+
+        JLabel lblTit = new JLabel(titulo);
+        lblTit.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblTit.setForeground(Color.decode("#475569"));
+
+        JLabel lblVal = new JLabel(valor != null ? valor : "N/A");
+        lblVal.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        lblVal.setForeground(Color.decode("#0F172A"));
+
+        fila.add(lblTit, BorderLayout.WEST);
+        fila.add(lblVal, BorderLayout.EAST);
+
+        container.add(fila);
+        container.add(Box.createVerticalStrut(6));
+    }
+
+    private JButton crearBotonModal(String texto, Color bg) {
+        JButton btn = new JButton(texto);
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btn.setBackground(bg);
+        btn.setForeground(Color.WHITE);
+        btn.setFocusPainted(false);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        return btn;
+    }
+
+    public DefaultTableModel getModeloCalendario() { return modeloTabla; }
+
+    public void actualizarFechasHeader() { tablaCalendario.getTableHeader().repaint(); }
+
     public void limpiarCitas() {
-        modeloCalendario.setRowCount(0);
-        for (int i = 6; i <= 23; i++) {
-            String hora = String.format("%02d:00", i);
-            modeloCalendario.addRow(new Object[]{hora, "", "", "", "", "", "", ""});
+        citasPagadas.clear();
+        for (int r = 0; r < modeloTabla.getRowCount(); r++) {
+            for (int c = 1; c < modeloTabla.getColumnCount(); c++) {
+                modeloTabla.setValueAt("", r, c);
+            }
         }
     }
 
-    public void registrarAccionDiaria(ActionListener listener) { btnDiaria.addActionListener(listener); }
-    public void registrarAccionSemanal(ActionListener listener) { btnSemanal.addActionListener(listener); }
-    public void registrarAccionRegresar(ActionListener listener) { btnRegresar.addActionListener(listener); }
-    public void registrarClicTabla(MouseAdapter adapter) { tablaCalendario.addMouseListener(adapter); }
+    public void cargarCitasDelDia() { tablaCalendario.repaint(); }
 
-    public DefaultTableModel getModeloCalendario() { return modeloCalendario; }
-    public JTable getTablaCalendario() { return tablaCalendario; }
+    public String obtenerFechaPorColumna(int col) {
+        if (col >= 1 && col < fechasSemana.length) {
+            return fechasSemana[col];
+        }
+        return "";
+    }
+
+    public void escucharSeleccionCasilla(CasillaSeleccionadaListener listener) {
+        tablaCalendario.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                int row = tablaCalendario.getSelectedRow();
+                int col = tablaCalendario.getSelectedColumn();
+                if (row != -1 && col > 0) {
+                    String hora = (String) modeloTabla.getValueAt(row, 0);
+                    String fecha = obtenerFechaPorColumna(col);
+                    Object contenido = modeloTabla.getValueAt(row, col);
+
+                    if (contenido == null || contenido.toString().trim().isEmpty()) {
+                        listener.onSeleccion(fecha, hora, null);
+                    } else {
+                        Cita citaEncontrada = null;
+                        if (citaController != null) {
+                            List<Cita> citas = citaController.obtenerCitasPorFecha(fecha);
+                            for (Cita c : citas) {
+                                if (c.getHora() != null && c.getHora().startsWith(hora.substring(0, 2))) {
+                                    citaEncontrada = c;
+                                    break;
+                                }
+                            }
+                        }
+                        listener.onSeleccion(fecha, hora, citaEncontrada);
+                    }
+                }
+            }
+        });
+    }
+
+    public void setControladores(CitaController citaController, ClienteController clienteController) {
+        this.citaController = citaController;
+        this.clienteController = clienteController;
+    }
+
+    public void registrarAccionRegresar(ActionListener listener) { btnRegresar.addActionListener(listener); }
+    public void registrarAccionHistorial(ActionListener listener) { btnHistorial.addActionListener(listener); }
+
+    public void marcarCitaComoPagada(int fila, int columna) {
+        citasPagadas.add(fila + "_" + columna);
+        tablaCalendario.repaint();
+    }
 }
