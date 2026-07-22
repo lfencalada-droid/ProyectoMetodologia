@@ -16,6 +16,11 @@ public class RegistroCitasView extends JDialog {
     private JComboBox<Integer> cbPersonas;
     private JTextField txtFecha;
     private JTextField txtHora;
+
+    private JComboBox<String> cbTipoPago;
+    private JComboBox<Integer> cbNumeroAbonos;
+    private JLabel lblNumeroAbonos;
+
     private JButton btnAgendar;
     private JButton btnCancelar;
 
@@ -25,7 +30,7 @@ public class RegistroCitasView extends JDialog {
 
     public RegistroCitasView() {
         setTitle("Agendar Cita");
-        setSize(480, 480);
+        setSize(480, 550);
         setLocationRelativeTo(null);
         setModal(true);
         setLayout(new BorderLayout());
@@ -103,6 +108,38 @@ public class RegistroCitasView extends JDialog {
         txtHora.setFont(fontInput);
         panelForm.add(txtHora, gbc);
 
+        gbc.gridx = 0; gbc.gridy = 5; gbc.weightx = 0.3; gbc.gridwidth = 1;
+        JLabel lblTipoPago = new JLabel("Tipo de Pago:");
+        lblTipoPago.setFont(fontLabel);
+        lblTipoPago.setForeground(colorAzulOscuro);
+        panelForm.add(lblTipoPago, gbc);
+
+        gbc.gridx = 1; gbc.gridy = 5; gbc.weightx = 0.7; gbc.gridwidth = 2;
+        cbTipoPago = new JComboBox<>(new String[]{"Pago Contado", "Pago por Abonos"});
+        cbTipoPago.setFont(fontInput);
+        panelForm.add(cbTipoPago, gbc);
+
+        gbc.gridx = 0; gbc.gridy = 6; gbc.weightx = 0.3; gbc.gridwidth = 1;
+        lblNumeroAbonos = new JLabel("N° Abonos:");
+        lblNumeroAbonos.setFont(fontLabel);
+        lblNumeroAbonos.setForeground(colorAzulOscuro);
+        lblNumeroAbonos.setVisible(false);
+        panelForm.add(lblNumeroAbonos, gbc);
+
+        gbc.gridx = 1; gbc.gridy = 6; gbc.weightx = 0.7; gbc.gridwidth = 2;
+        cbNumeroAbonos = new JComboBox<>(new Integer[]{2, 3});
+        cbNumeroAbonos.setFont(fontInput);
+        cbNumeroAbonos.setVisible(false);
+        panelForm.add(cbNumeroAbonos, gbc);
+
+        cbTipoPago.addActionListener(e -> {
+            boolean esAbonos = "Pago por Abonos".equals(cbTipoPago.getSelectedItem());
+            lblNumeroAbonos.setVisible(esAbonos);
+            cbNumeroAbonos.setVisible(esAbonos);
+            panelForm.revalidate();
+            panelForm.repaint();
+        });
+
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 15));
         panelBotones.setBackground(Color.WHITE);
 
@@ -168,6 +205,14 @@ public class RegistroCitasView extends JDialog {
     public String getFechaSeleccionada() { return txtFecha.getText().trim(); }
     public String getHoraSeleccionada() { return txtHora.getText().trim(); }
     public int getNumPersonas() { return (Integer) cbPersonas.getSelectedItem(); }
+
+    public String getTipoPago() { return (String) cbTipoPago.getSelectedItem(); }
+    public int getNumeroAbonos() {
+        if ("Pago por Abonos".equals(cbTipoPago.getSelectedItem())) {
+            return (Integer) cbNumeroAbonos.getSelectedItem();
+        }
+        return 0;
+    }
 
     public void registrarAccionAgendar(ActionListener listener) { btnAgendar.addActionListener(listener); }
     public void registrarAccionRegresar(ActionListener listener) { btnCancelar.addActionListener(listener); }
