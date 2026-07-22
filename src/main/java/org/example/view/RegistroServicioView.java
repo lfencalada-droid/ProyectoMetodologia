@@ -12,16 +12,24 @@ public class RegistroServicioView extends JDialog {
 
     private JComboBox<String> comboServicio;
     private JTextField txtMonto;
+    private JComboBox<String> cbTipoPago;
+    private JComboBox<String> cbCantidadAbonos;
+    private JLabel lblTipoPago;
     private JButton btnGuardar;
     private JButton btnCancelar;
+
+    private int numeroPersonas;
 
     private final Color colorAzulOscuro = Color.decode("#153462");
     private final Color colorTeal = Color.decode("#4FA095");
     private final Color colorRojo = Color.decode("#EF4444");
 
-    public RegistroServicioView(Frame parent, String cedulaCliente, String fecha, String hora) {
+    // SE AÑADIÓ numPersonas AL CONSTRUCTOR
+    public RegistroServicioView(Frame parent, String cedulaCliente, String fecha, String hora, int numPersonas) {
         super(parent, "Registrar Servicio", true);
-        setSize(400, 360);
+        this.numeroPersonas = numPersonas;
+
+        setSize(400, 480); // Ajusté un poco el alto para que quepan los nuevos menús
         setLocationRelativeTo(parent);
         setLayout(new BorderLayout());
 
@@ -35,7 +43,7 @@ public class RegistroServicioView extends JDialog {
         lblTitulo.setForeground(Color.WHITE);
         lblTitulo.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JLabel lblSub = new JLabel("Cliente: " + cedulaCliente);
+        JLabel lblSub = new JLabel("Cliente: " + cedulaCliente + " | Personas: " + numPersonas);
         lblSub.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         lblSub.setForeground(Color.decode("#94A3B8"));
         lblSub.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -53,13 +61,33 @@ public class RegistroServicioView extends JDialog {
         lblTipo.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblTipo.setForeground(colorAzulOscuro);
 
-        String[] servicios = {"Consulta", "Lectura", "Trabajo Especializado"};
+        String[] servicios = {"Seleccione...", "Consulta", "Lectura", "Trabajos Avanzados"};
         comboServicio = new JComboBox<>(servicios);
         comboServicio.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         comboServicio.setMaximumSize(new Dimension(340, 38));
         comboServicio.setBackground(Color.WHITE);
 
-        JLabel lblMonto = new JLabel("Monto:");
+        // --- CAMPOS OCULTOS DE PAGOS/ABONOS ---
+        lblTipoPago = new JLabel("Método de Pago:");
+        lblTipoPago.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblTipoPago.setForeground(colorAzulOscuro);
+
+        cbTipoPago = new JComboBox<>(new String[]{"Pago Contado", "Pago por Abonos"});
+        cbTipoPago.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        cbTipoPago.setMaximumSize(new Dimension(340, 38));
+        cbTipoPago.setBackground(Color.WHITE);
+
+        cbCantidadAbonos = new JComboBox<>(new String[]{"2 Abonos", "3 Abonos"});
+        cbCantidadAbonos.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        cbCantidadAbonos.setMaximumSize(new Dimension(340, 38));
+        cbCantidadAbonos.setBackground(Color.WHITE);
+
+        // Ocultos por defecto
+        lblTipoPago.setVisible(false);
+        cbTipoPago.setVisible(false);
+        cbCantidadAbonos.setVisible(false);
+
+        JLabel lblMonto = new JLabel("Monto Total ($):");
         lblMonto.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblMonto.setForeground(colorAzulOscuro);
 
@@ -71,23 +99,69 @@ public class RegistroServicioView extends JDialog {
                 BorderFactory.createEmptyBorder(5, 10, 5, 10)
         ));
 
+        // Filtro de solo números
         txtMonto.addKeyListener(new KeyAdapter() {
             @Override
             public void keyTyped(KeyEvent e) {
                 char c = e.getKeyChar();
                 if (!Character.isDigit(c) && c != '.' && c != KeyEvent.VK_BACK_SPACE) {
-                    e.consume(); // Bloquea letras y símbolos
+                    e.consume();
                 }
                 if (c == '.' && txtMonto.getText().contains(".")) {
-                    e.consume(); // Bloquea un segundo punto decimal
+                    e.consume();
                 }
             }
+        });
+
+        // --- LÓGICA INTELIGENTE ---
+        comboServicio.addActionListener(e -> {
+            String tipo = (String) comboServicio.getSelectedItem();
+            if (tipo.equals("Consulta") || tipo.equals("Lectura")) {
+                // Autocalcular precio y bloquear input
+                double total = 50.0 * numeroPersonas;
+                txtMonto.setText(String.format("%.2f", total).replace(",", "."));
+                txtMonto.setEditable(false);
+
+                lblTipoPago.setVisible(false);
+                cbTipoPago.setVisible(false);
+                cbCantidadAbonos.setVisible(false);
+                cbTipoPago.setSelectedIndex(0);
+            } else if (tipo.equals("Trabajos Avanzados")) {
+                // Habilitar input manual y mostrar opciones de abono
+                txtMonto.setText("");
+                txtMonto.setEditable(true);
+
+                lblTipoPago.setVisible(true);
+                cbTipoPago.setVisible(true);
+                cbCantidadAbonos.setVisible(cbTipoPago.getSelectedIndex() == 1);
+            } else {
+                txtMonto.setText("");
+                txtMonto.setEditable(true);
+                lblTipoPago.setVisible(false);
+                cbTipoPago.setVisible(false);
+                cbCantidadAbonos.setVisible(false);
+            }
+            revalidate();
+            repaint();
+        });
+
+        cbTipoPago.addActionListener(e -> {
+            boolean esAbonos = cbTipoPago.getSelectedIndex() == 1;
+            cbCantidadAbonos.setVisible(esAbonos);
+            revalidate();
+            repaint();
         });
 
         panelForm.add(lblTipo);
         panelForm.add(Box.createVerticalStrut(6));
         panelForm.add(comboServicio);
         panelForm.add(Box.createVerticalStrut(15));
+        panelForm.add(lblTipoPago);
+        panelForm.add(Box.createVerticalStrut(6));
+        panelForm.add(cbTipoPago);
+        panelForm.add(Box.createVerticalStrut(6));
+        panelForm.add(cbCantidadAbonos);
+        panelForm.add(Box.createVerticalStrut(10));
         panelForm.add(lblMonto);
         panelForm.add(Box.createVerticalStrut(6));
         panelForm.add(txtMonto);
@@ -118,9 +192,8 @@ public class RegistroServicioView extends JDialog {
         add(panelBotones, BorderLayout.SOUTH);
     }
 
-    public String getTipoServicio() {
-        return (String) comboServicio.getSelectedItem();
-    }
+    // MÉTODOS DE ACCESO PARA EL CONTROLADOR
+    public String getTipoServicio() { return (String) comboServicio.getSelectedItem(); }
 
     public double getCosto() {
         try {
@@ -128,6 +201,17 @@ public class RegistroServicioView extends JDialog {
         } catch (NumberFormatException e) {
             return 0.0;
         }
+    }
+
+    public String getTipoPago() {
+        return cbTipoPago.isVisible() ? (String) cbTipoPago.getSelectedItem() : "Pago Contado";
+    }
+
+    public int getCantidadAbonos() {
+        if (cbCantidadAbonos.isVisible() && cbTipoPago.getSelectedIndex() == 1) {
+            return cbCantidadAbonos.getSelectedIndex() == 0 ? 2 : 3;
+        }
+        return 0;
     }
 
     public void escucharGuardar(ActionListener listener) {

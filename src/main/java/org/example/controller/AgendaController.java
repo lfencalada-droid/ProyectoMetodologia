@@ -36,7 +36,6 @@ public class AgendaController {
     public void cargarTodasLasCitasSemana() {
         if (vistaAgenda == null) return;
 
-        vistaAgenda.actualizarFechasHeader();
         vistaAgenda.limpiarCitas();
 
         if (citaController == null || clienteController == null) {
@@ -76,9 +75,17 @@ public class AgendaController {
                                 );
 
                                 if (tieneServicio) {
-                                    vistaAgenda.marcarCitaComoPagada(row, col);
+                                    if ("Pago por Abonos".equals(cita.getTipoPago())) {
+                                        double totalAbonado = cita.getAbonosRealizados().stream().mapToDouble(a -> a.getDouble("monto")).sum();
+                                        if (totalAbonado >= cita.getCostoTotal()) {
+                                            vistaAgenda.marcarCitaComoPagada(row, col);
+                                        } else {
+                                            vistaAgenda.marcarCitaComoAbono(row, col);
+                                        }
+                                    } else {
+                                        vistaAgenda.marcarCitaComoPagada(row, col);
+                                    }
                                 }
-
                                 break;
                             }
                         }
@@ -92,10 +99,22 @@ public class AgendaController {
     }
 
     private void initListeners() {
+        this.vistaAgenda.setOnDatosActualizados(this::cargarTodasLasCitasSemana);
+
+        this.vistaAgenda.registrarAccionSemanaAnterior(e -> {
+            vistaAgenda.cambiarSemanaAnterior();
+            cargarTodasLasCitasSemana();
+        });
+
+        this.vistaAgenda.registrarAccionSemanaSiguiente(e -> {
+            vistaAgenda.cambiarSemanaSiguiente();
+            cargarTodasLasCitasSemana();
+        });
+
         this.vistaAgenda.escucharSeleccionCasilla((fecha, hora, citaExistente) -> {
             if (citaExistente == null) {
-                vistaAgenda.mostrarConfirmacionAgendar(fecha, hora, confirmar -> {
-                    if (confirmar) {
+                vistaAgenda.mostrarConfirmacionAgendar(fecha, hora, confirmado -> {
+                    if (confirmado) {
                         abrirFormularioAgendar(fecha, hora);
                     }
                 });
@@ -161,6 +180,7 @@ public class AgendaController {
             }
 
             Cita nuevaCita = new Cita(cedula, f, h, numPersonas);
+
             if (citaController.agendarCita(nuevaCita)) {
                 vistaRegistro.mostrarMensajeExito("Cita agendada correctamente.");
                 vistaRegistro.dispose();
@@ -183,18 +203,30 @@ public class AgendaController {
     }
 
     private void registrarServicioCita(Cita cita, String fecha, String hora) {
-        RegistroServicioView dlgServicio = new RegistroServicioView(vistaAgenda, cita.getCedulaCliente(), fecha, hora);
+        RegistroServicioView dlgServicio = new RegistroServicioView(vistaAgenda, cita.getCedulaCliente(), fecha, hora, cita.getNumPersonas());
+
         dlgServicio.escucharGuardar(e -> {
             try {
                 String tipo = dlgServicio.getTipoServicio();
                 double costo = dlgServicio.getCosto();
+                String tipoPago = dlgServicio.getTipoPago();
+                int cantidadAbonos = dlgServicio.getCantidadAbonos();
 
                 if (costo <= 0) {
                     JOptionPane.showMessageDialog(dlgServicio, "Ingrese un costo mayor a 0.", "Aviso", JOptionPane.WARNING_MESSAGE);
                     return;
                 }
 
+                cita.setTipoPago(tipoPago);
+                cita.setCantidadAbonos(cantidadAbonos);
+                cita.setCostoTotal(costo);
+
+                if ("Pago por Abonos".equals(tipoPago)) {
+                    citaController.actualizarCita(cita);
+                }
+
                 Servicio s = new Servicio(cita.getCedulaCliente(), tipo, costo, fecha, hora);
+
                 if (citaController.registrarServicio(s)) {
                     JOptionPane.showMessageDialog(dlgServicio, "Servicio registrado con éxito.", "Éxito", JOptionPane.INFORMATION_MESSAGE);
                     dlgServicio.dispose();
