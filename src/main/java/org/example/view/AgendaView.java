@@ -10,6 +10,8 @@ import org.example.model.Servicio;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
@@ -21,6 +23,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -38,6 +41,7 @@ public class AgendaView extends JFrame {
     private JButton btnRegresar;
     private JButton btnHistorial;
     private JButton btnGestionAbonos;
+    private JButton btnConsultarDeudas;
     private JButton btnSemanaAnterior;
     private JButton btnSemanaSiguiente;
 
@@ -48,7 +52,10 @@ public class AgendaView extends JFrame {
     private Set<String> citasPagadas = new HashSet<>();
     private Set<String> citasAbono = new HashSet<>();
 
+    // Paleta de Colores Profesional Renovada
     private final Color colorAzulOscuro = Color.decode("#153462");
+    private final Color colorMenuLateralBg = Color.decode("#0F172A"); // Azul Noche Slate
+    private final Color colorBotonMenu = Color.decode("#2563EB");     // Azul Real Vibrante
     private final Color colorVerdePagado = Color.decode("#D1FAE5");
     private final Color colorVerdeTexto = Color.decode("#065F46");
     private final Color colorCremaAbono = Color.decode("#FEF3C7");
@@ -60,31 +67,35 @@ public class AgendaView extends JFrame {
 
     public AgendaView() {
         setTitle("Dashboard de Citas - Agenda Profesional");
-        setSize(1150, 720);
+        setSize(1180, 720);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
         fechaInicioSemana = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
 
+        // PANEL LATERAL (NUEVO DISEÑO MEJORADO)
         JPanel panelLateral = new JPanel();
-        panelLateral.setBackground(colorAzulOscuro);
-        panelLateral.setPreferredSize(new Dimension(220, 680));
-        panelLateral.setLayout(new FlowLayout(FlowLayout.CENTER, 0, 20));
-        panelLateral.setBorder(new EmptyBorder(25, 10, 20, 10));
+        panelLateral.setBackground(colorMenuLateralBg);
+        panelLateral.setPreferredSize(new Dimension(240, 680));
+        panelLateral.setLayout(new FlowLayout(FlowLayout.CENTER, 0, 18));
+        panelLateral.setBorder(new EmptyBorder(30, 12, 20, 12));
 
         JLabel lblMenu = new JLabel("Menú Principal");
-        lblMenu.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        lblMenu.setFont(new Font("Segoe UI", Font.BOLD, 22)); // Título más grande
         lblMenu.setForeground(Color.WHITE);
         panelLateral.add(lblMenu);
 
-        btnHistorial = crearBotonMenu("Historial Reportes", colorTeal);
-        btnGestionAbonos = crearBotonMenu("Gestión de Abonos", colorTeal);
+        btnHistorial = crearBotonMenu("Historial Reportes", colorBotonMenu);
+        btnGestionAbonos = crearBotonMenu("Gestión de Abonos", colorBotonMenu);
+        btnConsultarDeudas = crearBotonMenu("Consultar Deudas", colorBotonMenu);
+
         btnRegresar = crearBotonMenu("Regresar al Inicio", Color.WHITE);
-        btnRegresar.setForeground(colorAzulOscuro);
+        btnRegresar.setForeground(colorMenuLateralBg);
 
         panelLateral.add(btnHistorial);
         panelLateral.add(btnGestionAbonos);
+        panelLateral.add(btnConsultarDeudas);
         panelLateral.add(btnRegresar);
 
         JPanel panelCentral = new JPanel(new BorderLayout());
@@ -165,16 +176,19 @@ public class AgendaView extends JFrame {
         add(panelCentral, BorderLayout.CENTER);
 
         btnGestionAbonos.addActionListener(e -> mostrarDirectorioAbonos());
+        btnConsultarDeudas.addActionListener(e -> mostrarConsultaDeudas());
         actualizarNombresColumnas();
     }
 
     private JButton crearBotonMenu(String texto, Color bg) {
         JButton btn = new JButton(texto);
         btn.setBackground(bg);
-        btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btn.setForeground(bg.equals(Color.WHITE) ? colorMenuLateralBg : Color.WHITE);
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 15)); // Letras más grandes
         btn.setFocusPainted(false);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btn.setPreferredSize(new Dimension(180, 42));
+        btn.setPreferredSize(new Dimension(205, 48));   // Botones más amplios
+        btn.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
         return btn;
     }
 
@@ -266,40 +280,98 @@ public class AgendaView extends JFrame {
         List<Cita> citasConAbonos = citaController.obtenerCitasPorAbonos();
         List<Cliente> clientes = clienteController != null ? clienteController.obtenerTodos() : List.of();
 
-        JDialog dialog = new JDialog(this, "Control de Abonos", true);
-        dialog.setSize(900, 500);
+        // ORDENAR: El cliente / cita más reciente primero
+        citasConAbonos.sort((c1, c2) -> {
+            String f1 = c1.getFecha() != null ? c1.getFecha() : "";
+            String f2 = c2.getFecha() != null ? c2.getFecha() : "";
+            return f2.compareTo(f1);
+        });
+
+        JDialog dialog = new JDialog(this, "Gestión de Control de Abonos", true);
+        dialog.setSize(950, 550);
         dialog.setLocationRelativeTo(this);
         dialog.setLayout(new BorderLayout());
 
-        JPanel panelHeader = new JPanel();
+        JPanel panelHeader = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 15));
         panelHeader.setBackground(colorAzulOscuro);
-        panelHeader.setBorder(new EmptyBorder(15, 20, 15, 20));
-        JLabel lblHeader = new JLabel("Directorio de Control de Abonos");
-        lblHeader.setFont(new Font("Segoe UI", Font.BOLD, 22));
+
+        JLabel lblHeader = new JLabel("Gestión de Control de Abonos");
+        lblHeader.setFont(new Font("Segoe UI", Font.BOLD, 20));
         lblHeader.setForeground(Color.WHITE);
+
+        JLabel lblBusqueda = new JLabel("Buscar por Cliente o Fecha:");
+        lblBusqueda.setForeground(Color.WHITE);
+        lblBusqueda.setFont(new Font("Segoe UI", Font.BOLD, 14));
+
+        JTextField txtBuscar = new JTextField(18);
+        txtBuscar.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+
         panelHeader.add(lblHeader);
+        panelHeader.add(Box.createHorizontalStrut(15));
+        panelHeader.add(lblBusqueda);
+        panelHeader.add(txtBuscar);
 
         String[] columnas = {"Cliente", "Fecha Cita", "Costo Total", "Abonado", "Pendiente", "Progreso", "Estado"};
         DefaultTableModel model = new DefaultTableModel(columnas, 0) {
             @Override public boolean isCellEditable(int row, int column) { return false; }
         };
 
-        for (Cita c : citasConAbonos) {
-            String nombreCliente = clientes.stream()
-                    .filter(cl -> cl.getCedula().equals(c.getCedulaCliente()))
-                    .map(Cliente::getNombre)
-                    .findFirst()
-                    .orElse(c.getCedulaCliente());
-
-            double abonado = c.getAbonosRealizados().stream().mapToDouble(a -> a.getDouble("monto")).sum();
-            double pendiente = c.getCostoTotal() - abonado;
-            String progreso = c.getAbonosRealizados().size() + "/" + c.getCantidadAbonos();
-            model.addRow(new Object[]{nombreCliente, c.getFecha(), "$" + c.getCostoTotal(), "$" + abonado, "$" + pendiente, progreso, c.getEstado()});
-        }
-
         JTable tabla = new JTable(model);
         tabla.setRowHeight(30);
+        tabla.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        tabla.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
+        tabla.getTableHeader().setBackground(Color.decode("#F1F5F9"));
+        tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
         JScrollPane scroll = new JScrollPane(tabla);
+
+        List<Cita> citasFiltradasMostradas = new ArrayList<>();
+
+        Runnable actualizarTabla = () -> {
+            String filtro = txtBuscar.getText().trim().toLowerCase();
+            model.setRowCount(0);
+            citasFiltradasMostradas.clear();
+
+            for (Cita c : citasConAbonos) {
+                String nombreCliente = clientes.stream()
+                        .filter(cl -> cl.getCedula().equals(c.getCedulaCliente()))
+                        .map(Cliente::getNombre)
+                        .findFirst()
+                        .orElse(c.getCedulaCliente());
+
+                String fechaCita = c.getFecha() != null ? c.getFecha() : "";
+
+                boolean coincide = filtro.isEmpty() ||
+                        nombreCliente.toLowerCase().contains(filtro) ||
+                        c.getCedulaCliente().toLowerCase().contains(filtro) ||
+                        fechaCita.toLowerCase().contains(filtro);
+
+                if (coincide) {
+                    double abonado = c.getAbonosRealizados().stream().mapToDouble(a -> a.getDouble("monto")).sum();
+                    double pendiente = c.getCostoTotal() - abonado;
+                    String progreso = c.getAbonosRealizados().size() + "/" + c.getCantidadAbonos();
+
+                    model.addRow(new Object[]{
+                            nombreCliente,
+                            fechaCita,
+                            "$" + String.format("%.2f", c.getCostoTotal()).replace(".", ","),
+                            "$" + String.format("%.2f", abonado).replace(".", ","),
+                            "$" + String.format("%.2f", pendiente).replace(".", ","),
+                            progreso,
+                            c.getEstado()
+                    });
+                    citasFiltradasMostradas.add(c);
+                }
+            }
+        };
+
+        txtBuscar.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { actualizarTabla.run(); }
+            @Override public void removeUpdate(DocumentEvent e) { actualizarTabla.run(); }
+            @Override public void changedUpdate(DocumentEvent e) { actualizarTabla.run(); }
+        });
+
+        actualizarTabla.run();
 
         JPanel panelFooter = new JPanel(new FlowLayout(FlowLayout.CENTER));
         JButton btnVer = new JButton("Registrar / Ver Abonos");
@@ -308,8 +380,8 @@ public class AgendaView extends JFrame {
         btnVer.setFont(new Font("Segoe UI", Font.BOLD, 14));
         btnVer.addActionListener(e -> {
             int row = tabla.getSelectedRow();
-            if (row != -1) {
-                mostrarModalRegistroAbonos(citasConAbonos.get(row), dialog, true);
+            if (row != -1 && row < citasFiltradasMostradas.size()) {
+                mostrarModalRegistroAbonos(citasFiltradasMostradas.get(row), dialog, true);
             } else {
                 JOptionPane.showMessageDialog(dialog, "Seleccione un registro.");
             }
@@ -319,6 +391,209 @@ public class AgendaView extends JFrame {
         dialog.add(panelHeader, BorderLayout.NORTH);
         dialog.add(scroll, BorderLayout.CENTER);
         dialog.add(panelFooter, BorderLayout.SOUTH);
+        dialog.setVisible(true);
+    }
+
+    public void mostrarConsultaDeudas() {
+        if (citaController == null) return;
+        JDialog dialog = new JDialog(this, "Consulta de Deudas y Saldos Pendientes", true);
+        dialog.setSize(1000, 600);
+        dialog.setLocationRelativeTo(this);
+        dialog.setLayout(new BorderLayout());
+
+        JPanel panelHeader = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 15));
+        panelHeader.setBackground(colorAzulOscuro);
+
+        JLabel lblBusqueda = new JLabel("Buscar por Nombre del Cliente:");
+        lblBusqueda.setForeground(Color.WHITE);
+        lblBusqueda.setFont(new Font("Segoe UI", Font.BOLD, 14));
+
+        JTextField txtBuscar = new JTextField(22);
+        txtBuscar.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+
+        panelHeader.add(lblBusqueda);
+        panelHeader.add(txtBuscar);
+
+        JPanel panelCentro = new JPanel(new BorderLayout(10, 10));
+        panelCentro.setBorder(new EmptyBorder(15, 15, 15, 15));
+        panelCentro.setBackground(Color.WHITE);
+
+        JPanel panelKPI = new JPanel(new GridLayout(1, 3, 15, 0));
+        panelKPI.setBackground(Color.WHITE);
+
+        JPanel cardGlobal = new JPanel(new GridLayout(2, 1));
+        cardGlobal.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY, 1));
+        cardGlobal.setBackground(Color.WHITE);
+        JLabel lblGlobalTit = new JLabel("Deuda Total Sistema (Global)", SwingConstants.CENTER);
+        lblGlobalTit.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblGlobalTit.setForeground(Color.GRAY);
+        JLabel lblGlobalVal = new JLabel("$0,00", SwingConstants.CENTER);
+        lblGlobalVal.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        lblGlobalVal.setForeground(Color.decode("#DC2626"));
+        cardGlobal.add(lblGlobalTit);
+        cardGlobal.add(lblGlobalVal);
+
+        JPanel cardClienteSaldo = new JPanel(new GridLayout(2, 1));
+        cardClienteSaldo.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY, 1));
+        cardClienteSaldo.setBackground(Color.WHITE);
+        JLabel lblClienteTit = new JLabel("Deuda Cliente Seleccionado", SwingConstants.CENTER);
+        lblClienteTit.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblClienteTit.setForeground(Color.GRAY);
+        JLabel lblClienteVal = new JLabel("$0,00", SwingConstants.CENTER);
+        lblClienteVal.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        lblClienteVal.setForeground(Color.decode("#EF4444"));
+        cardClienteSaldo.add(lblClienteTit);
+        cardClienteSaldo.add(lblClienteVal);
+
+        JPanel cardUltimoPago = new JPanel(new GridLayout(2, 1));
+        cardUltimoPago.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY, 1));
+        cardUltimoPago.setBackground(Color.WHITE);
+        JLabel lblPagoTit = new JLabel("Fecha del Último Pago", SwingConstants.CENTER);
+        lblPagoTit.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblPagoTit.setForeground(Color.GRAY);
+        JLabel lblPagoVal = new JLabel("Seleccione cliente", SwingConstants.CENTER);
+        lblPagoVal.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        lblPagoVal.setForeground(colorAzulOscuro);
+        cardUltimoPago.add(lblPagoTit);
+        cardUltimoPago.add(lblPagoVal);
+
+        panelKPI.add(cardGlobal);
+        panelKPI.add(cardClienteSaldo);
+        panelKPI.add(cardUltimoPago);
+
+        String[] cols = {"Cliente", "Fecha Cita", "Costo Total", "Total Abonado", "Saldo Pendiente", "Cuotas", "Último Pago"};
+        DefaultTableModel tableModel = new DefaultTableModel(cols, 0) {
+            @Override
+            public boolean isCellEditable(int row, int col) { return false; }
+        };
+
+        JTable tablaDeudas = new JTable(tableModel);
+        tablaDeudas.setRowHeight(32);
+        tablaDeudas.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        tablaDeudas.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
+        tablaDeudas.getTableHeader().setBackground(Color.decode("#F1F5F9"));
+        tablaDeudas.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
+        JScrollPane scrollTabla = new JScrollPane(tablaDeudas);
+        scrollTabla.setBorder(BorderFactory.createTitledBorder("Lista de Clientes con Deudas Activas (Haga clic para seleccionar, doble clic para abonar)"));
+
+        panelCentro.add(panelKPI, BorderLayout.NORTH);
+        panelCentro.add(scrollTabla, BorderLayout.CENTER);
+
+        List<Cita> citasFiltradasMostradas = new ArrayList<>();
+
+        Runnable actualizarDatos = () -> {
+            String filtro = txtBuscar.getText().trim().toLowerCase();
+            List<Cita> todasLasCitas = citaController.obtenerCitasPorAbonos();
+            List<Cliente> clientes = clienteController != null ? clienteController.obtenerTodos() : List.of();
+
+            todasLasCitas.sort((c1, c2) -> {
+                String f1 = c1.getFecha() != null ? c1.getFecha() : "";
+                String f2 = c2.getFecha() != null ? c2.getFecha() : "";
+                return f2.compareTo(f1);
+            });
+
+            tableModel.setRowCount(0);
+            citasFiltradasMostradas.clear();
+
+            double deudaGlobalSistema = 0.0;
+
+            for (Cita c : todasLasCitas) {
+                String nombreCliente = clientes.stream()
+                        .filter(cl -> cl.getCedula().equals(c.getCedulaCliente()))
+                        .map(Cliente::getNombre)
+                        .findFirst()
+                        .orElse(c.getCedulaCliente());
+
+                double abonado = 0.0;
+                String fechaUltimoPago = "-";
+                List<Document> abonos = c.getAbonosRealizados();
+                if (abonos != null && !abonos.isEmpty()) {
+                    for (Document doc : abonos) {
+                        if (doc.containsKey("monto")) abonado += doc.getDouble("monto");
+                        if (doc.containsKey("fechaHora") && !doc.getString("fechaHora").isEmpty()) {
+                            fechaUltimoPago = doc.getString("fechaHora");
+                        } else if (doc.containsKey("fecha") && !doc.getString("fecha").isEmpty()) {
+                            fechaUltimoPago = doc.getString("fecha");
+                        }
+                    }
+                }
+
+                double saldoPendiente = c.getCostoTotal() - abonado;
+                int cuotasRealizadas = abonos != null ? abonos.size() : 0;
+
+                if (saldoPendiente > 0.01 && cuotasRealizadas < c.getCantidadAbonos()) {
+                    deudaGlobalSistema += saldoPendiente;
+
+                    boolean coincide = filtro.isEmpty() ||
+                            nombreCliente.toLowerCase().contains(filtro) ||
+                            c.getCedulaCliente().toLowerCase().contains(filtro);
+
+                    if (coincide) {
+                        String cuotasStr = cuotasRealizadas + "/" + c.getCantidadAbonos();
+                        tableModel.addRow(new Object[]{
+                                nombreCliente,
+                                c.getFecha(),
+                                "$" + String.format("%.2f", c.getCostoTotal()).replace(".", ","),
+                                "$" + String.format("%.2f", abonado).replace(".", ","),
+                                "$" + String.format("%.2f", saldoPendiente).replace(".", ","),
+                                cuotasStr,
+                                fechaUltimoPago
+                        });
+                        citasFiltradasMostradas.add(c);
+                    }
+                }
+            }
+
+            lblGlobalVal.setText("$" + String.format("%.2f", deudaGlobalSistema).replace(".", ","));
+            lblClienteVal.setText("$0,00");
+            lblPagoVal.setText("Seleccione cliente");
+        };
+
+        Runnable calcularClienteSeleccionado = () -> {
+            int row = tablaDeudas.getSelectedRow();
+            if (row != -1 && row < tableModel.getRowCount()) {
+                String saldoStr = tableModel.getValueAt(row, 4).toString();
+                String ultimoPagoStr = tableModel.getValueAt(row, 6).toString();
+
+                lblClienteVal.setText(saldoStr);
+                lblPagoVal.setText(ultimoPagoStr.equals("-") ? "Sin pagos" : ultimoPagoStr);
+            } else {
+                lblClienteVal.setText("$0,00");
+                lblPagoVal.setText("Seleccione cliente");
+            }
+        };
+
+        txtBuscar.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { actualizarDatos.run(); }
+            @Override public void removeUpdate(DocumentEvent e) { actualizarDatos.run(); }
+            @Override public void changedUpdate(DocumentEvent e) { actualizarDatos.run(); }
+        });
+
+        tablaDeudas.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                calcularClienteSeleccionado.run();
+            }
+        });
+
+        tablaDeudas.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    int row = tablaDeudas.getSelectedRow();
+                    if (row != -1 && row < citasFiltradasMostradas.size()) {
+                        Cita citaSeleccionada = citasFiltradasMostradas.get(row);
+                        mostrarModalRegistroAbonos(citaSeleccionada, dialog, false);
+                        actualizarDatos.run();
+                    }
+                }
+            }
+        });
+
+        actualizarDatos.run();
+
+        dialog.add(panelHeader, BorderLayout.NORTH);
+        dialog.add(panelCentro, BorderLayout.CENTER);
         dialog.setVisible(true);
     }
 
@@ -348,7 +623,7 @@ public class AgendaView extends JFrame {
         lblTit.setForeground(Color.WHITE);
         lblTit.setFont(new Font("Segoe UI", Font.BOLD, 18));
 
-        JLabel lblEcuacion = new JLabel("Cálculo: $" + cita.getCostoTotal() + " - $" + totalAbonado + " = Saldo: $" + saldoPendiente);
+        JLabel lblEcuacion = new JLabel("Cálculo: $" + String.format("%.2f", cita.getCostoTotal()).replace(".", ",") + " - $" + String.format("%.2f", totalAbonado).replace(".", ",") + " = Saldo: $" + String.format("%.2f", saldoPendiente).replace(".", ","));
         lblEcuacion.setForeground(colorVerdePagado);
         lblEcuacion.setFont(new Font("Segoe UI", Font.BOLD, 14));
 
@@ -391,34 +666,32 @@ public class AgendaView extends JFrame {
         lblEstado.setForeground(yaPagado ? colorVerdeTexto : Color.decode("#475569"));
         lblEstado.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        // MONTO: Letras negras e intensas
         JTextField txtMonto = new JTextField(yaPagado ? String.valueOf(datos.getDouble("monto")) : "");
         txtMonto.setMaximumSize(new Dimension(160, 32));
         txtMonto.setFont(new Font("Segoe UI", Font.BOLD, 14));
         txtMonto.setForeground(Color.BLACK);
         txtMonto.setDisabledTextColor(Color.BLACK);
         txtMonto.setBackground(Color.WHITE);
-        txtMonto.setEditable(!yaPagado && !completada); // Bloquea edición si ya pagó, pero mantiene visualización nítida
+        txtMonto.setEditable(!yaPagado && !completada);
 
-        // MÉTODO: Totalmente visible y nítido
         JComboBox<String> cbMetodo = new JComboBox<>(new String[]{"Efectivo", "Transferencia"});
         if (yaPagado) cbMetodo.setSelectedItem(datos.getString("metodo"));
         cbMetodo.setMaximumSize(new Dimension(160, 32));
         cbMetodo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         cbMetodo.setForeground(Color.BLACK);
         cbMetodo.setBackground(Color.WHITE);
+        // DESHABILITAR COMBOBOX SI YA FUE PAGADO O ESTÁ COMPLETADO:
+        cbMetodo.setEnabled(!yaPagado && !completada);
 
-        // FECHA/HORA: Letras negras y legibles
-        String fechaVisible = yaPagado ? datos.getString("fechaHora") : "Pendiente";
+        String fechaVisible = yaPagado ? (datos.containsKey("fechaHora") ? datos.getString("fechaHora") : datos.getString("fecha")) : "Pendiente";
         JTextField txtFecha = new JTextField(fechaVisible);
         txtFecha.setMaximumSize(new Dimension(160, 32));
         txtFecha.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         txtFecha.setForeground(Color.BLACK);
         txtFecha.setDisabledTextColor(Color.BLACK);
         txtFecha.setBackground(Color.WHITE);
-        txtFecha.setEditable(false); // Solo lectura pero con contraste 100%
+        txtFecha.setEditable(false);
 
-        // BOTÓN: Color turquesa con texto blanco brillante siempre visible
         JButton btnGuardar = new JButton("Guardar Abono");
         btnGuardar.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnGuardar.setBackground(colorTeal);
@@ -438,20 +711,20 @@ public class AgendaView extends JFrame {
             }
 
             try {
-                double monto = Double.parseDouble(txtMonto.getText().trim());
+                double monto = Double.parseDouble(txtMonto.getText().trim().replace(",", "."));
                 if (monto <= 0) {
                     JOptionPane.showMessageDialog(panel, "El monto debe ser mayor a 0.", "Error", JOptionPane.WARNING_MESSAGE);
                     return;
                 }
 
                 if (numAbono == cita.getCantidadAbonos()) {
-                    if (monto != saldoPendiente) {
-                        JOptionPane.showMessageDialog(panel, "Al ser el último abono, el monto debe saldar la deuda restante exactamente: $" + saldoPendiente, "Monto Inválido", JOptionPane.WARNING_MESSAGE);
+                    if (Math.abs(monto - saldoPendiente) > 0.01) {
+                        JOptionPane.showMessageDialog(panel, "Al ser el último abono, el monto debe saldar la deuda restante exactamente: $" + String.format("%.2f", saldoPendiente).replace(".", ","), "Monto Inválido", JOptionPane.WARNING_MESSAGE);
                         return;
                     }
                 } else {
                     if (monto >= saldoPendiente) {
-                        JOptionPane.showMessageDialog(panel, "El abono no puede cubrir o superar el saldo total antes de la última cuota. Saldo actual: $" + saldoPendiente, "Monto Excedido", JOptionPane.WARNING_MESSAGE);
+                        JOptionPane.showMessageDialog(panel, "El abono no puede cubrir o superar el saldo total antes de la última cuota. Saldo actual: $" + String.format("%.2f", saldoPendiente).replace(".", ","), "Monto Excedido", JOptionPane.WARNING_MESSAGE);
                         return;
                     }
                 }
@@ -463,10 +736,8 @@ public class AgendaView extends JFrame {
                     if (recargarDirectorio && parentWindow != null) {
                         parentWindow.dispose();
                         mostrarDirectorioAbonos();
-                        if (onDatosActualizados != null) onDatosActualizados.run();
-                    } else {
-                        if (onDatosActualizados != null) onDatosActualizados.run();
                     }
+                    if (onDatosActualizados != null) onDatosActualizados.run();
                 }
             } catch (NumberFormatException ex) {
                 JOptionPane.showMessageDialog(panel, "Monto inválido. Ingrese solo números.");
@@ -507,6 +778,7 @@ public class AgendaView extends JFrame {
     public void registrarAccionHistorial(ActionListener listener) { btnHistorial.addActionListener(listener); }
     public void registrarAccionSemanaAnterior(ActionListener listener) { btnSemanaAnterior.addActionListener(listener); }
     public void registrarAccionSemanaSiguiente(ActionListener listener) { btnSemanaSiguiente.addActionListener(listener); }
+    public void registrarAccionConsultarDeudas(ActionListener listener) { btnConsultarDeudas.addActionListener(listener); }
 
     public void escucharSeleccionCasilla(CasillaSeleccionadaListener listener) {
         tablaCalendario.addMouseListener(new MouseAdapter() {
@@ -658,7 +930,7 @@ public class AgendaView extends JFrame {
             panelDetalles.add(Box.createVerticalStrut(10));
 
             agregarFilaDetalle(panelDetalles, "Servicio:", servicio.getTipoServicio());
-            agregarFilaDetalle(panelDetalles, "Monto Pagado:", "$" + String.format("%.2f", totalAbonado).replace(",", "."));
+            agregarFilaDetalle(panelDetalles, "Monto Pagado:", "$" + String.format("%.2f", totalAbonado).replace(".", ","));
         }
 
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 15));
@@ -704,33 +976,33 @@ public class AgendaView extends JFrame {
         dialog.setVisible(true);
     }
 
+    private JButton crearBotonModal(String texto, Color bg) {
+        JButton btn = new JButton(texto);
+        btn.setBackground(bg);
+        btn.setForeground(Color.WHITE);
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btn.setFocusPainted(false);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        return btn;
+    }
+
     private void agregarFilaDetalle(JPanel container, String titulo, String valor) {
         JPanel fila = new JPanel(new BorderLayout());
         fila.setOpaque(false);
-        fila.setMaximumSize(new Dimension(320, 24));
+        fila.setMaximumSize(new Dimension(320, 25));
 
         JLabel lblTit = new JLabel(titulo);
         lblTit.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        lblTit.setForeground(Color.decode("#475569"));
+        lblTit.setForeground(colorAzulOscuro);
 
-        JLabel lblVal = new JLabel(valor != null ? valor : "N/A");
+        JLabel lblVal = new JLabel(valor);
         lblVal.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        lblVal.setForeground(Color.decode("#0F172A"));
+        lblVal.setForeground(Color.decode("#334155"));
 
         fila.add(lblTit, BorderLayout.WEST);
         fila.add(lblVal, BorderLayout.EAST);
 
         container.add(fila);
         container.add(Box.createVerticalStrut(6));
-    }
-
-    private JButton crearBotonModal(String texto, Color bg) {
-        JButton btn = new JButton(texto);
-        btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btn.setBackground(bg);
-        btn.setForeground(Color.WHITE);
-        btn.setFocusPainted(false);
-        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        return btn;
     }
 }
