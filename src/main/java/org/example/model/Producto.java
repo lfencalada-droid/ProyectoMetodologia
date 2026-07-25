@@ -1,81 +1,49 @@
 package org.example.model;
 
-import org.bson.Document;
-import org.bson.types.ObjectId;
-
 public class Producto {
     private String id;
+    private String codigo;
     private String nombre;
-    private String marca;
     private String tipo;
-    private double precio;
+    private String marca;
     private int stock;
+    private double precioUnitario;
+    private String estado;
 
     public Producto() {}
 
-    public Producto(String nombre, String marca, String tipo, double precio, int stock) {
-        this.nombre = nombre;
-        this.marca = marca;
-        this.tipo = tipo;
-        this.precio = precio;
-        this.stock = stock;
-    }
-
-    public Producto(String id, String nombre, String marca, String tipo, double precio, int stock) {
+    public Producto(String id, String codigo, String nombre, String tipo, String marca, int stock, double precioUnitario, String estado) {
         this.id = id;
+        this.codigo = codigo;
         this.nombre = nombre;
-        this.marca = marca;
         this.tipo = tipo;
-        this.precio = precio;
+        this.marca = marca;
         this.stock = stock;
-    }
-
-    public Document toDocument() {
-        Document doc = new Document("nombre", nombre)
-                .append("marca", marca)
-                .append("tipo", tipo)
-                .append("precio", precio)
-                .append("stock", stock);
-        if (id != null && !id.isEmpty()) {
-            doc.append("_id", new ObjectId(id));
-        }
-        return doc;
-    }
-
-    public static Producto fromDocument(Document doc) {
-        if (doc == null) return null;
-        Producto p = new Producto();
-        if (doc.get("_id") != null) {
-            p.setId(doc.get("_id").toString());
-        }
-        p.setNombre(doc.getString("nombre"));
-        p.setMarca(doc.getString("marca"));
-        p.setTipo(doc.getString("tipo"));
-
-        Double precioDouble = doc.getDouble("precio");
-        p.setPrecio(precioDouble != null ? precioDouble : 0.0);
-
-        Integer stockInt = doc.getInteger("stock");
-        p.setStock(stockInt != null ? stockInt : 0);
-
-        return p;
+        this.precioUnitario = precioUnitario;
+        this.estado = estado;
     }
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
 
+    public String getCodigo() { return codigo; }
+    public void setCodigo(String codigo) { this.codigo = codigo; }
+
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
-
-    public String getMarca() { return marca; }
-    public void setMarca(String marca) { this.marca = marca; }
 
     public String getTipo() { return tipo; }
     public void setTipo(String tipo) { this.tipo = tipo; }
 
-    public double getPrecio() { return precio; }
-    public void setPrecio(double precio) { this.precio = precio; }
+    public String getMarca() { return marca; }
+    public void setMarca(String marca) { this.marca = marca; }
 
     public int getStock() { return stock; }
     public void setStock(int stock) { this.stock = stock; }
+
+    public double getPrecioUnitario() { return precioUnitario; }
+    public void setPrecioUnitario(double precioUnitario) { this.precioUnitario = precioUnitario; }
+
+    public String getEstado() { return estado; }
+    public void setEstado(String estado) { this.estado = estado; }
 }
