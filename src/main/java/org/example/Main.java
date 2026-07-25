@@ -1,53 +1,50 @@
 package org.example;
 
-import org.example.controller.AgendaController;
-import org.example.controller.CitaController;
-import org.example.controller.ClienteController;
-import org.example.view.AgendaView;
-import org.example.view.ConsultaClientesView;
-import org.example.view.HistorialReportesView;
-import org.example.view.RegistroCitasView;
-import org.example.view.RegistroClientesView;
+import com.mongodb.client.MongoDatabase;
+import org.example.config.MongoDBConfig;
+import org.example.controller.ProductoController;
+import org.example.dao.ProductoDAO;
+import org.example.view.InventarioView;
+import org.example.view.RegistroProductoView;
 
 import javax.swing.*;
 
 public class Main {
     public static void main(String[] args) {
+
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (Exception ignored) {}
+
         SwingUtilities.invokeLater(() -> {
-            RegistroClientesView vistaRegistroClientes = new RegistroClientesView();
-            ConsultaClientesView vistaConsultaClientes = new ConsultaClientesView();
-            RegistroCitasView vistaRegistroCitas = new RegistroCitasView();
-            AgendaView vistaAgenda = new AgendaView();
+            try {
+                MongoDatabase database = MongoDBConfig.getDatabase();
+                ProductoDAO productoDAO = new ProductoDAO(database);
 
-            ClienteController clienteController = new ClienteController(vistaRegistroClientes, vistaConsultaClientes);
-            AgendaController agendaController = new AgendaController(vistaAgenda);
-            CitaController citaController = new CitaController();
+                InventarioView inventarioView = new InventarioView();
+                ProductoController productoController = new ProductoController(productoDAO);
+                productoController.setVistaInventario(inventarioView);
 
-            agendaController.setControladores(citaController, clienteController);
-            vistaAgenda.setControladores(citaController, clienteController);
+                inventarioView.escucharBotonNuevo(e -> {
+                    RegistroProductoView modalRegistro = new RegistroProductoView(
+                            inventarioView,
+                            productoDAO,
+                            productoController::cargarProductos
+                    );
+                    modalRegistro.setVisible(true);
+                });
 
-            vistaRegistroClientes.registrarAccionVerClientes(e -> {
-                vistaRegistroClientes.setVisible(false);
-                vistaConsultaClientes.setVisible(true);
-            });
+                inventarioView.setVisible(true);
 
-            vistaRegistroClientes.registrarAccionVerCalendario(e -> {
-                vistaRegistroClientes.setVisible(false);
-                agendaController.cargarTodasLasCitasSemana();
-                vistaAgenda.setVisible(true);
-            });
-
-            vistaAgenda.registrarAccionRegresar(e -> {
-                vistaAgenda.setVisible(false);
-                vistaRegistroClientes.setVisible(true);
-            });
-
-            vistaAgenda.registrarAccionHistorial(e -> {
-                HistorialReportesView vistaHistorial = new HistorialReportesView(citaController, clienteController);
-                vistaHistorial.setVisible(true);
-            });
-
-            vistaRegistroClientes.setVisible(true);
+            } catch (Exception e) {
+                JOptionPane.showMessageDialog(
+                        null,
+                        "Error al iniciar el módulo de inventario:\n" + e.getMessage(),
+                        "Error de Conexión",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                e.printStackTrace();
+            }
         });
     }
 }

@@ -2,28 +2,38 @@ package org.example.dao;
 
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
-import static com.mongodb.client.model.Filters.eq;
+import com.mongodb.client.model.Filters;
 import org.bson.Document;
-import org.bson.types.ObjectId;
+import org.bson.conversions.Bson;
 import org.example.model.Producto;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class ProductoDAO {
-    private final MongoCollection<Document> productosCollection;
+
+    private final MongoCollection<Document> coleccion;
 
     public ProductoDAO(MongoDatabase database) {
-        this.productosCollection = database.getCollection("productos");
+        this.coleccion = database.getCollection("productos");
     }
 
-    public boolean guardarProducto(Producto producto) {
+    public boolean guardarProducto(Producto p) {
         try {
-            Document doc = producto.toDocument();
-            productosCollection.insertOne(doc);
-            if (doc.get("_id") != null) {
-                producto.setId(doc.get("_id").toString());
-            }
+            long count = coleccion.countDocuments();
+            String codigo = String.format("PROD-%05d", count + 1);
+            p.setCodigo(codigo);
+
+            Document doc = new Document()
+                    .append("codigo", p.getCodigo())
+                    .append("nombre", p.getNombre())
+                    .append("tipo", p.getTipo())
+                    .append("marca", p.getMarca())
+                    .append("stock", p.getStock())
+                    .append("precioUnitario", p.getPrecioUnitario())
+                    .append("estado", "Activo");
+
+            coleccion.insertOne(doc);
             return true;
         } catch (Exception e) {
             System.err.println("Error al guardar el producto: " + e.getMessage());
@@ -32,27 +42,61 @@ public class ProductoDAO {
     }
 
     public List<Producto> obtenerTodos() {
-        List<Producto> lista = new ArrayList<>();
-        try {
-            for (Document doc : productosCollection.find()) {
-                lista.add(Producto.fromDocument(doc));
-            }
-        } catch (Exception e) {
-            System.err.println("Error al consultar productos: " + e.getMessage());
-        }
-        return lista;
+        return buscarPorFiltros("", "Todas");
     }
 
-    public boolean actualizarStock(String id, int nuevoStock) {
+    public List<Producto> buscarPorFiltros(String texto, String categoria) {
+        List<Producto> lista = new ArrayList<>();
         try {
-            productosCollection.updateOne(
-                    eq("_id", new ObjectId(id)),
-                    new Document("$set", new Document("stock", nuevoStock))
-            );
-            return true;
+            List<Bson> filtros = new ArrayList<>();
+
+            if (categoria != null && !categoria.trim().isEmpty() && !categoria.equalsIgnoreCase("Todas")) {
+                filtros.add(Filters.eq("tipo", categoria));
+            }
+
+            if (texto != null && !texto.trim().isEmpty()) {
+                String regexPattern = "(?i)" + texto.trim();
+                Bson filtroTexto = Filters.or(
+                        Filters.regex("nombre", regexPattern),
+                        Filters.regex("marca", regexPattern),
+                        Filters.regex("codigo", regexPattern)
+                );
+                filtros.add(filtroTexto);
+            }
+
+            Bson query = filtros.isEmpty() ? new Document() : Filters.and(filtros);
+
+            for (Document doc : coleccion.find(query)) {
+                String codigoDoc = doc.getString("codigo");
+                if (codigoDoc == null || codigoDoc.trim().isEmpty()) {
+                    codigoDoc = "PROD-00001";
+                }
+
+                String estadoDoc = doc.getString("estado");
+                if (estadoDoc == null || estadoDoc.trim().isEmpty()) {
+                    estadoDoc = "Activo";
+                }
+
+                Double precioDoc = doc.getDouble("precioUnitario");
+                if (precioDoc == null || precioDoc < 0) {
+                    precioDoc = 0.0;
+                }
+
+                Producto p = new Producto(
+                        doc.getObjectId("_id") != null ? doc.getObjectId("_id").toString() : null,
+                        codigoDoc,
+                        doc.getString("nombre"),
+                        doc.getString("tipo"),
+                        doc.getString("marca"),
+                        doc.getInteger("stock", 0),
+                        precioDoc,
+                        estadoDoc
+                );
+                lista.add(p);
+            }
         } catch (Exception e) {
-            System.err.println("Error al actualizar el stock: " + e.getMessage());
-            return false;
+            System.err.println("Error al buscar productos con filtros: " + e.getMessage());
         }
+        return lista;
     }
 }
