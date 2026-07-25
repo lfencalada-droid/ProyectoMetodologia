@@ -1,233 +1,282 @@
 package org.example.controller;
 
-import com.mongodb.client.MongoCollection;
-import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.Updates;
-import org.bson.Document;
-import org.bson.conversions.Bson;
-import org.example.config.MongoDBConfig;
+import org.example.model.Cita;
+import org.example.model.Cliente;
+import org.example.model.Servicio;
 import org.example.view.AgendaView;
 import org.example.view.RegistroCitasView;
+import org.example.view.RegistroServicioView;
 
 import javax.swing.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.stream.Collectors;
 
 public class AgendaController {
-    private AgendaView vistaAgenda;
-    private RegistroCitasView vistaRegistroCitas;
-    private MongoCollection<Document> coleccionCitas;
-    private MongoCollection<Document> coleccionClientes;
-    private DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-    private Map<String, Document> mapaDetallesCitas = new HashMap<>();
+    private final AgendaView vistaAgenda;
+    private CitaController citaController;
+    private ClienteController clienteController;
 
-    public AgendaController(AgendaView vistaAgenda, RegistroCitasView vistaRegistroCitas) {
+    public AgendaController(AgendaView vistaAgenda) {
         this.vistaAgenda = vistaAgenda;
-        this.vistaRegistroCitas = vistaRegistroCitas;
+        initListeners();
+    }
 
-        try {
-            this.coleccionCitas = MongoDBConfig.getDatabase().getCollection("citas");
-            this.coleccionClientes = MongoDBConfig.getDatabase().getCollection("clientes");
-        } catch (Exception e) {
-            System.err.println("Error de conexión MongoDB en AgendaController: " + e.getMessage());
-        }
+    public AgendaController(AgendaView vistaAgenda, CitaController citaController, ClienteController clienteController) {
+        this.vistaAgenda = vistaAgenda;
+        this.citaController = citaController;
+        this.clienteController = clienteController;
+        initListeners();
+    }
 
-        this.vistaAgenda.registrarClicTabla(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                manejarClicCelda();
-            }
-        });
-
-        this.vistaAgenda.registrarAccionDiaria(e -> filtrarVistaDiaria());
-        this.vistaAgenda.registrarAccionSemanal(e -> {
-            vistaAgenda.actualizarFechasHeader();
-            cargarTodasLasCitasSemana();
-        });
-
-        this.vistaRegistroCitas.registrarAccionRegresar(e -> {
-            vistaRegistroCitas.setVisible(false);
-            cargarTodasLasCitasSemana();
-        });
+    public void setControladores(CitaController citaController, ClienteController clienteController) {
+        this.citaController = citaController;
+        this.clienteController = clienteController;
     }
 
     public void cargarTodasLasCitasSemana() {
+        if (vistaAgenda == null) return;
+
         vistaAgenda.limpiarCitas();
-        mapaDetallesCitas.clear();
 
-        try {
-            for (Document cita : coleccionCitas.find()) {
-                String fechaStr = cita.getString("fecha");
-                String horaStr = cita.getString("hora");
-                String cedula = cita.getString("cedulaCliente");
+        if (citaController == null || clienteController == null) {
+            vistaAgenda.cargarCitasDelDia();
+            return;
+        }
 
-                Document cliente = coleccionClientes.find(Filters.eq("cedula", cedula)).first();
-                String nombreCliente = (cliente != null) ? cliente.getString("nombre") : "Desconocido";
-                String telefono = (cliente != null) ? cliente.getString("telefono") : "N/A";
-                String direccion = (cliente != null) ? cliente.getString("direccion") : "N/A";
+        List<Cliente> clientes = clienteController.obtenerTodos();
+        List<Servicio> servicios = citaController.obtenerTodosLosServicios();
 
-                String descripcion = "";
-                if (cliente != null && cliente.containsKey("descripcion")) {
-                    descripcion = cliente.getString("descripcion");
-                } else if (cliente != null && cliente.containsKey("notas")) {
-                    descripcion = cliente.getString("notas");
+        for (int col = 1; col <= 7; col++) {
+            String fecha = vistaAgenda.obtenerFechaPorColumna(col);
+            List<Cita> citasDia = citaController.obtenerCitasPorFecha(fecha);
+
+            for (Cita cita : citasDia) {
+                String nombreCliente = clientes.stream()
+                        .filter(c -> c.getCedula().equals(cita.getCedulaCliente()))
+                        .map(Cliente::getNombre)
+                        .findFirst()
+                        .orElse(cita.getCedulaCliente());
+
+                try {
+                    int horaInicioInt = Integer.parseInt(cita.getHora().split(":")[0]);
+                    for (int i = 0; i < cita.getNumPersonas(); i++) {
+                        int horaBloque = horaInicioInt + i;
+                        String horaStr = String.format("%02d:00", horaBloque);
+
+                        for (int row = 0; row < vistaAgenda.getModeloCalendario().getRowCount(); row++) {
+                            String horaFila = (String) vistaAgenda.getModeloCalendario().getValueAt(row, 0);
+                            if (horaFila.equals(horaStr)) {
+                                vistaAgenda.getModeloCalendario().setValueAt(nombreCliente, row, col);
+
+                                boolean tieneServicio = servicios.stream().anyMatch(s ->
+                                        s.getCedulaCliente() != null && s.getCedulaCliente().equals(cita.getCedulaCliente()) &&
+                                                s.getFecha() != null && s.getFecha().equals(fecha) &&
+                                                s.getHora() != null && s.getHora().equals(cita.getHora())
+                                );
+
+                                if (tieneServicio) {
+                                    if ("Pago por Abonos".equals(cita.getTipoPago())) {
+                                        double totalAbonado = cita.getAbonosRealizados().stream().mapToDouble(a -> a.getDouble("monto")).sum();
+                                        if (totalAbonado >= cita.getCostoTotal()) {
+                                            vistaAgenda.marcarCitaComoPagada(row, col);
+                                        } else {
+                                            vistaAgenda.marcarCitaComoAbono(row, col);
+                                        }
+                                    } else {
+                                        vistaAgenda.marcarCitaComoPagada(row, col);
+                                    }
+                                }
+                                break;
+                            }
+                        }
+                    }
+                } catch (Exception ex) {
+                    System.err.println("Error al posicionar cita: " + ex.getMessage());
                 }
-
-                int colIndex = obtenerColumnaPorFecha(fechaStr);
-                int rowIndex = obtenerFilaPorHora(horaStr);
-
-                if (colIndex != -1 && rowIndex != -1) {
-                    vistaAgenda.getModeloCalendario().setValueAt(nombreCliente, rowIndex, colIndex);
-
-                    Document itemPerfil = new Document()
-                            .append("nombre", nombreCliente)
-                            .append("cedula", cedula)
-                            .append("telefono", telefono)
-                            .append("direccion", direccion)
-                            .append("fecha", fechaStr)
-                            .append("hora", horaStr)
-                            .append("servicio", "General (Pendiente HU-08)")
-                            .append("descripcion", descripcion);
-
-                    mapaDetallesCitas.put(rowIndex + "," + colIndex, itemPerfil);
-                }
-            }
-        } catch (Exception e) {
-            System.err.println("Error cargando la agenda: " + e.getMessage());
-        }
-    }
-
-    private void filtrarVistaDiaria() {
-        String hoyStr = LocalDate.now().format(formatter);
-        cargarTodasLasCitasSemana();
-
-        int columnaHoy = obtenerColumnaPorFecha(hoyStr);
-        for (int r = 0; r < vistaAgenda.getModeloCalendario().getRowCount(); r++) {
-            for (int c = 1; c <= 7; c++) {
-                if (c != columnaHoy) {
-                    vistaAgenda.getModeloCalendario().setValueAt("", r, c);
-                    mapaDetallesCitas.remove(r + "," + c);
-                }
             }
         }
+        vistaAgenda.cargarCitasDelDia();
     }
 
-    private void manejarClicCelda() {
-        int fila = vistaAgenda.getTablaCalendario().getSelectedRow();
-        int columna = vistaAgenda.getTablaCalendario().getSelectedColumn();
+    private void initListeners() {
+        this.vistaAgenda.setOnDatosActualizados(this::cargarTodasLasCitasSemana);
 
-        if (columna == 0 || fila == -1) return;
-
-        String clave = fila + "," + columna;
-
-        if (mapaDetallesCitas.containsKey(clave)) {
-            Document d = mapaDetallesCitas.get(clave);
-
-            vistaAgenda.mostrarPerfilCliente(
-                    d.getString("nombre"),
-                    d.getString("cedula"),
-                    d.getString("telefono"),
-                    d.getString("direccion"),
-                    d.getString("fecha"),
-                    d.getString("hora"),
-                    d.getString("servicio"),
-                    d.getString("descripcion"),
-                    this::actualizarNotasClienteEnBaseDatos,
-                    this::abrirFormularioConDatos
-            );
-        } else {
-            String horaSeleccionada = vistaAgenda.getTablaCalendario().getValueAt(fila, 0).toString();
-            String fechaSeleccionada = vistaAgenda.obtenerFechaPorColumna(columna);
-
-            int respuesta = JOptionPane.showConfirmDialog(
-                    vistaAgenda,
-                    "¿Desea registrar una nueva cita para el " + fechaSeleccionada + " a las " + horaSeleccionada + "?",
-                    "Confirmar Agendamiento",
-                    JOptionPane.YES_NO_OPTION,
-                    JOptionPane.QUESTION_MESSAGE
-            );
-
-            if (respuesta == JOptionPane.YES_OPTION) {
-                abrirFormularioConDatos();
-            }
-        }
-    }
-
-    private void abrirFormularioConDatos() {
-        int fila = vistaAgenda.getTablaCalendario().getSelectedRow();
-        int columna = vistaAgenda.getTablaCalendario().getSelectedColumn();
-
-        if (columna > 0 && fila != -1) {
-            String horaSeleccionada = vistaAgenda.getTablaCalendario().getValueAt(fila, 0).toString();
-            String fechaSeleccionada = vistaAgenda.obtenerFechaPorColumna(columna);
-
-            actualizarListaClientesEnCombo();
-
-            vistaRegistroCitas.setFechaYHoraAutomaticos(fechaSeleccionada, horaSeleccionada);
-            vistaRegistroCitas.setVisible(true);
-        }
-    }
-
-    private void actualizarListaClientesEnCombo() {
-        try {
-            List<String> listaFormateada = new ArrayList<>();
-            Bson query = Filters.or(
-                    Filters.eq("estado", "Active"),
-                    Filters.exists("estado", false)
-            );
-
-            for (Document cliente : coleccionClientes.find(query)) {
-                String cedula = cliente.getString("cedula");
-                String nombre = cliente.getString("nombre");
-                listaFormateada.add(cedula + " - " + nombre);
-            }
-            vistaRegistroCitas.actualizarClientes(listaFormateada);
-        } catch (Exception e) {
-            System.err.println("Error al cargar clientes en combo: " + e.getMessage());
-        }
-    }
-
-    private void actualizarNotasClienteEnBaseDatos(String cedula, String nuevasNotas) {
-        try {
-            coleccionClientes.updateOne(Filters.eq("cedula", cedula), Updates.set("descripcion", nuevasNotas));
-            coleccionClientes.updateOne(Filters.eq("cedula", cedula), Updates.set("notas", nuevasNotas));
-            JOptionPane.showMessageDialog(vistaAgenda, "Notas internas del cliente actualizadas correctamente.", "Éxito", JOptionPane.INFORMATION_MESSAGE);
+        this.vistaAgenda.registrarAccionSemanaAnterior(e -> {
+            vistaAgenda.cambiarSemanaAnterior();
             cargarTodasLasCitasSemana();
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(vistaAgenda, "Error al guardar notas: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-        }
+        });
+
+        this.vistaAgenda.registrarAccionSemanaSiguiente(e -> {
+            vistaAgenda.cambiarSemanaSiguiente();
+            cargarTodasLasCitasSemana();
+        });
+
+        this.vistaAgenda.escucharSeleccionCasilla((fecha, hora, citaExistente) -> {
+            if (citaExistente == null) {
+                vistaAgenda.mostrarConfirmacionAgendar(fecha, hora, confirmado -> {
+                    if (confirmado) {
+                        abrirFormularioAgendar(fecha, hora);
+                    }
+                });
+            } else {
+                Cliente cliente = clienteController.obtenerTodos().stream()
+                        .filter(c -> c.getCedula().equals(citaExistente.getCedulaCliente()))
+                        .findFirst()
+                        .orElse(null);
+
+                List<Servicio> servicios = citaController.obtenerTodosLosServicios();
+
+                Servicio servicioAsociado = servicios.stream().filter(s ->
+                        s.getCedulaCliente() != null && s.getCedulaCliente().equals(citaExistente.getCedulaCliente()) &&
+                                s.getFecha() != null && s.getFecha().equals(fecha) &&
+                                s.getHora() != null && s.getHora().equals(citaExistente.getHora())
+                ).findFirst().orElse(null);
+
+                vistaAgenda.mostrarPerfilCliente(cliente, citaExistente, servicioAsociado, accion -> {
+                    switch (accion) {
+                        case "SERVICIO":
+                            if (servicioAsociado == null) {
+                                registrarServicioCita(citaExistente, fecha, hora);
+                            }
+                            break;
+                        case "REAGENDAR":
+                            reagendarCita(citaExistente);
+                            break;
+                        case "CANCELAR":
+                            cancelarCita(citaExistente);
+                            break;
+                    }
+                });
+            }
+        });
     }
 
-    private int obtenerColumnaPorFecha(String fechaStr) {
-        try {
-            LocalDate date = LocalDate.parse(fechaStr, formatter);
-            return date.getDayOfWeek().getValue();
-        } catch (Exception e) {
+    private void abrirFormularioAgendar(String fecha, String hora) {
+        if (clienteController == null || citaController == null) return;
+
+        RegistroCitasView vistaRegistro = new RegistroCitasView();
+        refrescarComboClientes(vistaRegistro);
+
+        if (fecha != null && hora != null) {
+            vistaRegistro.setFechaYHoraAutomaticos(fecha, hora);
+        }
+
+        vistaRegistro.registrarAccionAgendar(e -> {
+            String clienteSel = vistaRegistro.getClienteSeleccionado();
+            String f = vistaRegistro.getFechaSeleccionada();
+            String h = vistaRegistro.getHoraSeleccionada();
+            int numPersonas = vistaRegistro.getNumPersonas();
+
+            if (clienteSel == null || f.isEmpty() || h.isEmpty()) {
+                vistaRegistro.mostrarMensajeError("Complete todos los campos obligatorios.");
+                return;
+            }
+
+            String cedula = clienteSel.split(" - ")[0];
+
+            if (!citaController.estaDisponible(f, h, numPersonas)) {
+                vistaRegistro.mostrarMensajeError("El horario seleccionado no está disponible.");
+                return;
+            }
+
+            Cita nuevaCita = new Cita(cedula, f, h, numPersonas);
+
+            if (citaController.agendarCita(nuevaCita)) {
+                vistaRegistro.mostrarMensajeExito("Cita agendada correctamente.");
+                vistaRegistro.dispose();
+                cargarTodasLasCitasSemana();
+            } else {
+                vistaRegistro.mostrarMensajeError("Error al agendar la cita.");
+            }
+        });
+
+        vistaRegistro.registrarAccionRegresar(e -> vistaRegistro.dispose());
+        vistaRegistro.setVisible(true);
+    }
+
+    private void refrescarComboClientes(RegistroCitasView vistaRegistro) {
+        List<Cliente> clientes = clienteController.obtenerTodos();
+        List<String> nombresClientes = clientes.stream()
+                .map(c -> c.getCedula() + " - " + c.getNombre())
+                .collect(Collectors.toList());
+        vistaRegistro.actualizarClientes(nombresClientes);
+    }
+
+    private void registrarServicioCita(Cita cita, String fecha, String hora) {
+        RegistroServicioView dlgServicio = new RegistroServicioView(vistaAgenda, cita.getCedulaCliente(), fecha, hora, cita.getNumPersonas());
+
+        dlgServicio.escucharGuardar(e -> {
             try {
-                LocalDate date = LocalDate.parse(fechaStr, DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-                return date.getDayOfWeek().getValue();
-            } catch (Exception ex) {
-                return -1;
+                String tipo = dlgServicio.getTipoServicio();
+                double costo = dlgServicio.getCosto();
+                String tipoPago = dlgServicio.getTipoPago();
+                int cantidadAbonos = dlgServicio.getCantidadAbonos();
+
+                if (costo <= 0) {
+                    JOptionPane.showMessageDialog(dlgServicio, "Ingrese un costo mayor a 0.", "Aviso", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+
+                cita.setTipoPago(tipoPago);
+                cita.setCantidadAbonos(cantidadAbonos);
+                cita.setCostoTotal(costo);
+
+                if ("Pago por Abonos".equals(tipoPago)) {
+                    citaController.actualizarCita(cita);
+                }
+
+                Servicio s = new Servicio(cita.getCedulaCliente(), tipo, costo, fecha, hora);
+
+                if (citaController.registrarServicio(s)) {
+                    JOptionPane.showMessageDialog(dlgServicio, "Servicio registrado con éxito.", "Éxito", JOptionPane.INFORMATION_MESSAGE);
+                    dlgServicio.dispose();
+                    cargarTodasLasCitasSemana();
+                } else {
+                    JOptionPane.showMessageDialog(dlgServicio, "Error al guardar el servicio.", "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(dlgServicio, "Ingrese un número válido.", "Error", JOptionPane.ERROR_MESSAGE);
             }
+        });
+
+        dlgServicio.setVisible(true);
+    }
+
+    private void reagendarCita(Cita cita) {
+        String nuevaFecha = JOptionPane.showInputDialog(vistaAgenda, "Ingrese la nueva fecha (YYYY-MM-DD):", cita.getFecha());
+        if (nuevaFecha == null || nuevaFecha.trim().isEmpty()) return;
+
+        String nuevaHora = JOptionPane.showInputDialog(vistaAgenda, "Ingrese la nueva hora (HH:00):", cita.getHora());
+        if (nuevaHora == null || nuevaHora.trim().isEmpty()) return;
+
+        if (!citaController.estaDisponible(nuevaFecha, nuevaHora, cita.getNumPersonas())) {
+            JOptionPane.showMessageDialog(vistaAgenda, "El nuevo horario no está disponible.", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        if (citaController.reordenarCita(cita.getId(), nuevaFecha, nuevaHora)) {
+            JOptionPane.showMessageDialog(vistaAgenda, "Cita reagendada con éxito.", "Éxito", JOptionPane.INFORMATION_MESSAGE);
+            cargarTodasLasCitasSemana();
+        } else {
+            JOptionPane.showMessageDialog(vistaAgenda, "No se pudo reagendar.", "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
-    private int obtenerFilaPorHora(String horaStr) {
-        try {
-            String limpio = horaStr.split(":")[0];
-            int hora = Integer.parseInt(limpio);
-            if (hora >= 6 && hora <= 23) {
-                return hora - 6;
+    private void cancelarCita(Cita cita) {
+        int confirm = JOptionPane.showConfirmDialog(
+                vistaAgenda,
+                "¿Está seguro de cancelar esta cita?",
+                "Confirmar Cancelación",
+                JOptionPane.YES_NO_OPTION
+        );
+
+        if (confirm == JOptionPane.YES_OPTION) {
+            if (citaController.cancelarCita(cita.getId())) {
+                JOptionPane.showMessageDialog(vistaAgenda, "Cita cancelada correctamente.", "Éxito", JOptionPane.INFORMATION_MESSAGE);
+                cargarTodasLasCitasSemana();
+            } else {
+                JOptionPane.showMessageDialog(vistaAgenda, "Error al cancelar la cita.", "Error", JOptionPane.ERROR_MESSAGE);
             }
-        } catch (Exception e) {
-            return -1;
         }
-        return -1;
     }
 }

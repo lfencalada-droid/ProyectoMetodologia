@@ -1,190 +1,227 @@
 package org.example.view;
 
+import org.example.model.Cliente;
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.table.JTableHeader;
 import java.awt.*;
 import java.awt.event.ActionListener;
-import java.awt.event.KeyListener;
+import java.awt.event.KeyAdapter;
+import java.util.List;
 
 public class ConsultaClientesView extends JFrame {
-    private JTextField txtBuscar;
+
     private JTable tablaClientes;
     private DefaultTableModel modeloTabla;
-    private JButton btnRegresar;
+    private JTextField txtBuscar;
     private JButton btnEditar;
-    private JButton btnEliminar; // NUEVO: Botón para la HU-04
+    private JButton btnEliminar;
+    private JButton btnRegresar;
 
-    private final Color colorFondo = new Color(33, 37, 43);
-    private final Color colorContenedor = new Color(40, 44, 52);
-    private final Color colorTextoPrincipal = new Color(245, 246, 248);
-    private final Color colorTextoMutado = new Color(171, 178, 191);
-    private final Color colorAcento = new Color(79, 110, 242);
-    private final Color colorBorde = new Color(62, 68, 81);
-    private final Color colorEliminar = new Color(185, 43, 39); // NUEVO: Color rojo para eliminación
+    private final Color colorPrimario = Color.decode("#153462");
+    private final Color colorTeal = Color.decode("#4FA095");
+    private final Color colorRojo = Color.decode("#EF4444");
+    private final Color colorFondo = Color.decode("#F8FAFC");
 
     public ConsultaClientesView() {
-        initUI();
-    }
-
-    private void initUI() {
-        setTitle("Core System - Consulta de Clientes");
-        setSize(750, 550); // Se amplió ligeramente el ancho para dar espacio al nuevo botón
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setTitle("Directorio de Clientes");
+        setSize(980, 600);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
+        setLayout(new BorderLayout());
 
-        JPanel panelPrincipal = new JPanel(new BorderLayout());
+        JPanel panelPrincipal = new JPanel(new BorderLayout(15, 15));
         panelPrincipal.setBackground(colorFondo);
-        panelPrincipal.setBorder(new EmptyBorder(25, 30, 25, 30));
+        panelPrincipal.setBorder(new EmptyBorder(20, 20, 20, 20));
 
-        JPanel panelHeader = new JPanel(new GridLayout(2, 1, 0, 5));
-        panelHeader.setBackground(colorFondo);
-        panelHeader.setBorder(new EmptyBorder(0, 0, 20, 0));
+        JPanel panelTop = new JPanel(new BorderLayout(10, 10));
+        panelTop.setBackground(colorFondo);
 
-        JLabel lblTitulo = new JLabel("Búsqueda de Clientes", SwingConstants.LEFT);
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 24));
-        lblTitulo.setForeground(colorTextoPrincipal);
-
-        JLabel lblSubtitulo = new JLabel("Filtre en tiempo real por nombre o cédula de identidad.", SwingConstants.LEFT);
-        lblSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        lblSubtitulo.setForeground(colorTextoMutado);
-
-        panelHeader.add(lblTitulo);
-        panelHeader.add(lblSubtitulo);
-        panelPrincipal.add(panelHeader, BorderLayout.NORTH);
-
-        JPanel panelCentral = new JPanel(new BorderLayout(0, 15));
-        panelCentral.setBackground(colorFondo);
+        JLabel lblTitulo = new JLabel("Lista de Clientes Registrados");
+        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        lblTitulo.setForeground(colorPrimario);
 
         txtBuscar = new JTextField();
-        txtBuscar.setFont(new Font("Segoe UI", Font.PLAIN, 15));
-        txtBuscar.setForeground(Color.WHITE);
-        txtBuscar.setBackground(colorContenedor);
-        txtBuscar.setCaretColor(Color.WHITE);
+        txtBuscar.setPreferredSize(new Dimension(280, 35));
+        txtBuscar.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         txtBuscar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(colorBorde, 1),
-                BorderFactory.createEmptyBorder(10, 12, 10, 12)
+                BorderFactory.createLineBorder(Color.decode("#CBD5E1")),
+                new EmptyBorder(5, 10, 5, 10)
         ));
 
-        JPanel panelBusqueda = new JPanel(new BorderLayout(10, 0));
-        panelBusqueda.setBackground(colorFondo);
-        JLabel lblBuscar = new JLabel("Buscar: ");
-        lblBuscar.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        lblBuscar.setForeground(colorTextoPrincipal);
-        panelBusqueda.add(lblBuscar, BorderLayout.WEST);
-        panelBusqueda.add(txtBuscar, BorderLayout.CENTER);
+        panelTop.add(lblTitulo, BorderLayout.WEST);
+        panelTop.add(txtBuscar, BorderLayout.EAST);
 
-        panelCentral.add(panelBusqueda, BorderLayout.NORTH);
-
-        String[] columnas = {"Cédula", "Nombre Completo", "Teléfono", "Dirección"};
+        String[] columnas = {"Avatar", "Nombre", "Cédula", "Teléfono Móvil", "Dirección"};
         modeloTabla = new DefaultTableModel(columnas, 0) {
             @Override
             public boolean isCellEditable(int row, int column) { return false; }
         };
 
         tablaClientes = new JTable(modeloTabla);
-        tablaClientes.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        tablaClientes.setRowHeight(30);
-        tablaClientes.setBackground(colorContenedor);
-        tablaClientes.setForeground(colorTextoPrincipal);
-        tablaClientes.setGridColor(colorBorde);
-        tablaClientes.setSelectionBackground(colorAcento);
-        tablaClientes.setSelectionForeground(Color.WHITE);
+        tablaClientes.setRowHeight(48);
+        tablaClientes.getTableHeader().setPreferredSize(new Dimension(0, 42));
+        tablaClientes.getTableHeader().setBackground(colorPrimario);
+        tablaClientes.getTableHeader().setForeground(Color.WHITE);
+        tablaClientes.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
+        tablaClientes.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        tablaClientes.setGridColor(Color.decode("#F1F5F9"));
 
-        JTableHeader header = tablaClientes.getTableHeader();
-        header.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        header.setBackground(colorBorde);
-        header.setForeground(colorTextoPrincipal);
-        header.setReorderingAllowed(false);
+        tablaClientes.getColumnModel().getColumn(0).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+                JLabel label = new JLabel(value != null ? value.toString() : "", SwingConstants.CENTER);
+                label.setOpaque(true);
+                label.setFont(new Font("Segoe UI", Font.BOLD, 16));
+                label.setForeground(Color.WHITE);
+                label.setBackground(colorTeal);
+                return label;
+            }
+        });
 
-        JScrollPane scrollPane = new JScrollPane(tablaClientes);
-        scrollPane.setBorder(BorderFactory.createLineBorder(colorBorde));
-        scrollPane.getViewport().setBackground(colorFondo);
+        DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
+        centerRenderer.setHorizontalAlignment(JLabel.CENTER);
+        for (int i = 1; i < tablaClientes.getColumnCount(); i++) {
+            tablaClientes.getColumnModel().getColumn(i).setCellRenderer(centerRenderer);
+        }
 
-        panelCentral.add(scrollPane, BorderLayout.CENTER);
-        panelPrincipal.add(panelCentral, BorderLayout.CENTER);
+        tablaClientes.getColumnModel().getColumn(0).setPreferredWidth(60);
 
-        JPanel panelInferior = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 0));
-        panelInferior.setBackground(colorFondo);
-        panelInferior.setBorder(new EmptyBorder(15, 0, 0, 0));
+        JScrollPane scrollTabla = new JScrollPane(tablaClientes);
+        scrollTabla.getViewport().setBackground(Color.WHITE);
+        scrollTabla.setBorder(BorderFactory.createLineBorder(Color.decode("#E2E8F0")));
 
-        btnEditar = new JButton("Editar Cliente");
-        btnEditar.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnEditar.setForeground(Color.WHITE);
-        btnEditar.setBackground(colorAcento);
-        btnEditar.setFocusPainted(false);
-        btnEditar.setBorder(BorderFactory.createEmptyBorder(9, 20, 9, 20));
-        btnEditar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        JPanel panelBottom = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        panelBottom.setBackground(colorFondo);
 
-        btnEliminar = new JButton("Eliminar Cliente");
-        btnEliminar.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnEliminar.setForeground(Color.WHITE);
-        btnEliminar.setBackground(colorEliminar);
-        btnEliminar.setFocusPainted(false);
-        btnEliminar.setBorder(BorderFactory.createEmptyBorder(9, 20, 9, 20));
-        btnEliminar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnEditar = crearBoton("Editar Cliente", colorTeal);
+        btnEliminar = crearBoton("Eliminar Cliente", colorRojo);
+        btnRegresar = crearBoton("Regresar al Registro", colorPrimario);
 
-        btnRegresar = new JButton("Regresar al Registro");
-        btnRegresar.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnRegresar.setForeground(colorTextoPrincipal);
-        btnRegresar.setBackground(colorContenedor);
-        btnRegresar.setFocusPainted(false);
-        btnRegresar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(colorBorde, 1),
-                BorderFactory.createEmptyBorder(8, 20, 8, 20)
-        ));
-        btnRegresar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        panelBottom.add(btnEditar);
+        panelBottom.add(btnEliminar);
+        panelBottom.add(btnRegresar);
 
-        panelInferior.add(btnEditar);
-        panelInferior.add(btnEliminar); // Agregado al flujo visual
-        panelInferior.add(btnRegresar);
-        panelPrincipal.add(panelInferior, BorderLayout.SOUTH);
+        panelPrincipal.add(panelTop, BorderLayout.NORTH);
+        panelPrincipal.add(scrollTabla, BorderLayout.CENTER);
+        panelPrincipal.add(panelBottom, BorderLayout.SOUTH);
 
         add(panelPrincipal);
     }
 
-    public String getTextoBusqueda() { return txtBuscar.getText().trim(); }
+    private JButton crearBoton(String texto, Color bg) {
+        JButton btn = new JButton(texto);
+        btn.setBackground(bg);
+        btn.setForeground(Color.WHITE);
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btn.setFocusPainted(false);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btn.setPreferredSize(new Dimension(170, 36));
+        return btn;
+    }
 
-    public void actualizarTabla(Object[][] datos) {
+    private String capitalizar(String texto) {
+        if (texto == null || texto.trim().isEmpty()) return "";
+        texto = texto.trim();
+        return texto.substring(0, 1).toUpperCase() + texto.substring(1);
+    }
+
+    public void cargarClientes(List<Cliente> clientes) {
         modeloTabla.setRowCount(0);
-        for (Object[] fila : datos) {
-            modeloTabla.addRow(fila);
+        for (Cliente c : clientes) {
+            String nombre = capitalizar(c.getNombre());
+            String direccion = capitalizar(c.getDireccion());
+            String inicial = !nombre.isEmpty() ? nombre.substring(0, 1).toUpperCase() : "?";
+
+            modeloTabla.addRow(new Object[]{
+                    inicial,
+                    nombre,
+                    c.getCedula(),
+                    c.getTelefono(),
+                    direccion
+            });
         }
     }
 
-    public void escucharBusqueda(KeyListener listener) { txtBuscar.addKeyListener(listener); }
-    public void escucharBotonRegresar(ActionListener listener) { btnRegresar.addActionListener(listener); }
-    public void escucharBotonEditar(ActionListener listener) { btnEditar.addActionListener(listener); }
-    public void escucharBotonEliminar(ActionListener listener) { btnEliminar.addActionListener(listener); } // NUEVO
+    public void actualizarTabla(Object[][] datos) {
+        modeloTabla.setRowCount(0);
+        if (datos == null) return;
 
-    public boolean mostrarConfirmacion(String mensaje, String titulo) {
-        int respuesta = JOptionPane.showConfirmDialog(
+        for (Object[] fila : datos) {
+            if (fila.length == 4) {
+                String cedula = fila[0] != null ? fila[0].toString() : "";
+                String nombre = capitalizar(fila[1] != null ? fila[1].toString() : "");
+                String telefono = fila[2] != null ? fila[2].toString() : "";
+                String direccion = capitalizar(fila[3] != null ? fila[3].toString() : "");
+                String inicial = !nombre.isEmpty() ? nombre.substring(0, 1).toUpperCase() : "?";
+
+                modeloTabla.addRow(new Object[]{
+                        inicial,
+                        nombre,
+                        cedula,
+                        telefono,
+                        direccion
+                });
+            } else if (fila.length >= 5) {
+                modeloTabla.addRow(fila);
+            }
+        }
+    }
+
+    public void escucharBusqueda(KeyAdapter listener) {
+        txtBuscar.addKeyListener(listener);
+    }
+
+    public void escucharBotonRegresar(ActionListener listener) {
+        btnRegresar.addActionListener(listener);
+    }
+
+    public void escucharBotonEditar(ActionListener listener) {
+        btnEditar.addActionListener(listener);
+    }
+
+    public void escucharBotonEliminar(ActionListener listener) {
+        btnEliminar.addActionListener(listener);
+    }
+
+    public Object[] getDatosFilaSeleccionada() {
+        int fila = tablaClientes.getSelectedRow();
+        if (fila == -1) return null;
+
+        return new Object[]{
+                modeloTabla.getValueAt(fila, 2), // Cédula
+                modeloTabla.getValueAt(fila, 1), // Nombre
+                modeloTabla.getValueAt(fila, 3), // Teléfono
+                modeloTabla.getValueAt(fila, 4)  // Dirección
+        };
+    }
+
+    public void mostrarMensajeExito(String msj) {
+        JOptionPane.showMessageDialog(this, msj, "Éxito", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    public void mostrarMensajeError(String msj) {
+        JOptionPane.showMessageDialog(this, msj, "Error", JOptionPane.ERROR_MESSAGE);
+    }
+
+    public void mostrarMensajeAviso(String msj) {
+        JOptionPane.showMessageDialog(this, msj, "Aviso", JOptionPane.WARNING_MESSAGE);
+    }
+
+    public boolean mostrarConfirmacion(String msj, String titulo) {
+        int result = JOptionPane.showConfirmDialog(
                 this,
-                mensaje,
+                msj,
                 titulo,
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.WARNING_MESSAGE
         );
-        return respuesta == JOptionPane.YES_OPTION;
+        return result == JOptionPane.YES_OPTION;
     }
 
-    public void mostrarMensajeAviso(String mensaje) { JOptionPane.showMessageDialog(this, mensaje, "Aviso", JOptionPane.WARNING_MESSAGE); }
-    public void mostrarMensajeExito(String mensaje) { JOptionPane.showMessageDialog(this, mensaje, "Éxito", JOptionPane.INFORMATION_MESSAGE); } // NUEVO
-    public void mostrarMensajeError(String mensaje) { JOptionPane.showMessageDialog(this, mensaje, "Error", JOptionPane.ERROR_MESSAGE); } // NUEVO
-
-    public JTable getTablaClientes() { return tablaClientes; }
-
-    public Object[] getDatosFilaSeleccionada() {
-        int fila = tablaClientes.getSelectedRow();
-        if (fila != -1) {
-            return new Object[] {
-                    modeloTabla.getValueAt(fila, 0),
-                    modeloTabla.getValueAt(fila, 1),
-                    modeloTabla.getValueAt(fila, 2),
-                    modeloTabla.getValueAt(fila, 3)
-            };
-        }
-        return null;
+    public String getTextoBusqueda() {
+        return txtBuscar.getText().trim();
     }
 }

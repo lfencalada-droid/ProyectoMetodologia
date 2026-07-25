@@ -6,6 +6,7 @@ import com.mongodb.client.model.Updates;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.example.config.MongoDBConfig;
+import org.example.model.Cliente;
 import org.example.view.ConsultaClientesView;
 import org.example.view.RegistroClientesView;
 
@@ -30,62 +31,88 @@ public class ClienteController {
             System.err.println("Error al obtener la colección en el Controlador: " + e.getMessage());
         }
 
-        this.vistaRegistro.registrarAccionGuardar(e -> procesarRegistro());
+        if (this.vistaRegistro != null) {
+            this.vistaRegistro.registrarAccionGuardar(e -> procesarRegistro());
 
-        this.vistaRegistro.registrarAccionVerClientes(e -> {
-            vistaRegistro.setVisible(false);
-            procesarFiltrado();
-            vistaConsulta.setVisible(true);
-        });
-
-        this.vistaConsulta.escucharBusqueda(new KeyAdapter() {
-            @Override
-            public void keyReleased(KeyEvent e) {
+            this.vistaRegistro.registrarAccionVerClientes(e -> {
+                vistaRegistro.setVisible(false);
                 procesarFiltrado();
-            }
-        });
+                vistaConsulta.setVisible(true);
+            });
+        }
 
-        this.vistaConsulta.escucharBotonRegresar(e -> {
-            vistaConsulta.setVisible(false);
-            vistaRegistro.setVisible(true);
-        });
-
-        this.vistaConsulta.escucharBotonEditar(e -> {
-            Object[] datos = vistaConsulta.getDatosFilaSeleccionada();
-            if (datos != null) {
-                vistaConsulta.setVisible(false);
-                vistaRegistro.cargarDatosEdicion(
-                        datos[0].toString(),
-                        datos[1].toString(),
-                        datos[2].toString(),
-                        datos[3] != null ? datos[3].toString() : ""
-                );
-                vistaRegistro.setVisible(true);
-            } else {
-                vistaConsulta.mostrarMensajeAviso("Por favor, seleccione un cliente de la tabla para editar.");
-            }
-        });
-
-        this.vistaConsulta.escucharBotonEliminar(e -> {
-            Object[] datos = vistaConsulta.getDatosFilaSeleccionada();
-            if (datos != null) {
-                String cedula = datos[0].toString();
-                String nombre = datos[1].toString();
-
-                boolean confirmar = vistaConsulta.mostrarConfirmacion(
-                        "¿Está seguro de que desea eliminar de forma permanente al cliente " + nombre + " del registro?",
-                        "Confirmar Eliminación"
-                );
-
-                if (confirmar) {
-                    procesarEliminacionLogica(cedula);
+        if (this.vistaConsulta != null) {
+            this.vistaConsulta.escucharBusqueda(new KeyAdapter() {
+                @Override
+                public void keyReleased(KeyEvent e) {
+                    procesarFiltrado();
                 }
-            } else {
-                vistaConsulta.mostrarMensajeAviso("Por favor, seleccione un cliente de la tabla para eliminar.");
-            }
-        });
+            });
 
-        procesarFiltrado();
+            this.vistaConsulta.escucharBotonRegresar(e -> {
+                vistaConsulta.setVisible(false);
+                vistaRegistro.setVisible(true);
+            });
+
+            this.vistaConsulta.escucharBotonEditar(e -> {
+                Object[] datos = vistaConsulta.getDatosFilaSeleccionada();
+                if (datos != null) {
+                    vistaConsulta.setVisible(false);
+                    vistaRegistro.cargarDatosEdicion(
+                            datos[0].toString(),
+                            datos[1].toString(),
+                            datos[2].toString(),
+                            datos[3] != null ? datos[3].toString() : ""
+                    );
+                    vistaRegistro.setVisible(true);
+                } else {
+                    vistaConsulta.mostrarMensajeAviso("Por favor, seleccione un cliente de la tabla para editar.");
+                }
+            });
+
+            this.vistaConsulta.escucharBotonEliminar(e -> {
+                Object[] datos = vistaConsulta.getDatosFilaSeleccionada();
+                if (datos != null) {
+                    String cedula = datos[0].toString();
+                    String nombre = datos[1].toString();
+
+                    boolean confirmar = vistaConsulta.mostrarConfirmacion(
+                            "¿Está seguro de que desea eliminar de forma permanente al cliente " + nombre + " del registro?",
+                            "Confirmar Eliminación"
+                    );
+
+                    if (confirmar) {
+                        procesarEliminacionLogica(cedula);
+                    }
+                } else {
+                    vistaConsulta.mostrarMensajeAviso("Por favor, seleccione un cliente de la tabla para eliminar.");
+                }
+            });
+
+            procesarFiltrado();
+        }
+    }
+
+    public List<Cliente> obtenerTodos() {
+        List<Cliente> lista = new ArrayList<>();
+        try {
+            Bson filtroEstado = Filters.or(
+                    Filters.eq("estado", "Active"),
+                    Filters.exists("estado", false)
+            );
+
+            for (Document doc : coleccionClientes.find(filtroEstado)) {
+                String cedula = doc.getString("cedula");
+                String nombre = doc.getString("nombre");
+                String telefono = doc.getString("telefono");
+                String direccion = doc.getString("direccion");
+
+                lista.add(new Cliente(nombre, cedula, telefono, direccion));
+            }
+        } catch (Exception e) {
+            System.err.println("Error al consultar la lista completa de clientes: " + e.getMessage());
+        }
+        return lista;
     }
 
     private void procesarRegistro() {
@@ -149,13 +176,15 @@ public class ClienteController {
     }
 
     private void procesarFiltrado() {
+        if (vistaConsulta == null) return;
+
         String filtro = vistaConsulta.getTextoBusqueda();
         List<Object[]> filasEstablecidas = new ArrayList<>();
 
         try {
             Bson filtroEstado = Filters.or(
                     Filters.eq("estado", "Active"),
-                    Filters.exists("estado", false) // Por seguridad si hay datos previos sin el campo
+                    Filters.exists("estado", false)
             );
 
             Bson filtroBusqueda = Filters.or(

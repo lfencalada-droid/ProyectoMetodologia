@@ -2,217 +2,140 @@ package org.example.view;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import javax.swing.text.AbstractDocument;
-import javax.swing.text.AttributeSet;
-import javax.swing.text.BadLocationException;
-import javax.swing.text.DocumentFilter;
+import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.awt.event.ActionListener;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 
 public class RegistroClientesView extends JFrame {
-    private JLabel lblTitulo;
-    private JLabel lblSubtitulo;
+
     private JTextField txtNombre;
     private JTextField txtCedula;
     private JTextField txtTelefono;
     private JTextField txtDireccion;
+
     private JButton btnGuardar;
-    private JButton btnSecundario;
-    private JButton btnVerCalendario;
+    private JButton btnVerLista;
+    private JButton btnCalendario;
 
-    private final Color colorFondo = new Color(33, 37, 43);
-    private final Color colorContenedor = new Color(40, 44, 52);
-    private final Color colorTextoPrincipal = new Color(245, 246, 248);
-    private final Color colorTextoMutado = new Color(171, 178, 191);
-    private final Color colorAzulGuardar = new Color(79, 110, 242);
-    private final Color colorAzulHover = new Color(100, 130, 255);
-    private final Color colorVerdeActualizar = new Color(46, 176, 134);
-    private final Color colorVerdeHover = new Color(60, 200, 155);
-    private final Color colorBorde = new Color(62, 68, 81);
-
-    private boolean modoEdicion = false;
-    private ActionListener accionVerClientesListener;
+    private final Color colorAzulOscuro = Color.decode("#153462");
+    private final Color colorTeal = Color.decode("#4FA095");
+    private final Color colorFondo = Color.decode("#F8FAFC");
 
     public RegistroClientesView() {
-        initUI();
-    }
-
-    private void initUI() {
-        setTitle("Core System - Registro de Clientes");
-        setSize(520, 660);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setTitle("Registro de Clientes");
+        setSize(500, 520);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
-        setResizable(false);
+        setLayout(new BorderLayout());
 
-        JPanel panelPrincipal = new JPanel(new BorderLayout());
-        panelPrincipal.setBackground(colorFondo);
-        panelPrincipal.setBorder(new EmptyBorder(35, 40, 35, 40));
+        JPanel panelHeader = new JPanel();
+        panelHeader.setBackground(colorAzulOscuro);
+        panelHeader.setPreferredSize(new Dimension(500, 70));
+        panelHeader.setLayout(new GridBagLayout());
 
-        JPanel panelHeader = new JPanel(new GridLayout(2, 1, 0, 5));
-        panelHeader.setBackground(colorFondo);
-        panelHeader.setBorder(new EmptyBorder(0, 0, 25, 0));
-
-        lblTitulo = new JLabel("Registro de Clientes", SwingConstants.CENTER);
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 26));
-        lblTitulo.setForeground(colorTextoPrincipal);
-
-        lblSubtitulo = new JLabel("Ingrese las credenciales del nuevo usuario", SwingConstants.CENTER);
-        lblSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        lblSubtitulo.setForeground(colorTextoMutado);
-
+        JLabel lblTitulo = new JLabel("Registro de Cliente");
+        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        lblTitulo.setForeground(Color.WHITE);
         panelHeader.add(lblTitulo);
-        panelHeader.add(lblSubtitulo);
-        panelPrincipal.add(panelHeader, BorderLayout.NORTH);
 
-        JPanel panelFormulario = new JPanel(new GridLayout(8, 1, 0, 4));
-        panelFormulario.setBackground(colorFondo);
+        JPanel panelForm = new JPanel(new GridBagLayout());
+        panelForm.setBackground(colorFondo);
+        panelForm.setBorder(new EmptyBorder(25, 35, 25, 35));
 
-        txtNombre = crearCampoTexto();
-        txtCedula = crearCampoTexto();
-        txtTelefono = crearCampoTexto();
-        txtDireccion = crearCampoTexto();
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.insets = new Insets(8, 0, 8, 0);
 
-        configurarFiltroSoloLetras(txtNombre);
-        configurarFiltroSoloNumeros(txtCedula, 10);
-        configurarFiltroSoloNumeros(txtTelefono, 10);
-
-        panelFormulario.add(crearEtiqueta("Nombre Completo"));
-        panelFormulario.add(txtNombre);
-        panelFormulario.add(crearEtiqueta("Cédula de Identidad"));
-        panelFormulario.add(txtCedula);
-        panelFormulario.add(crearEtiqueta("Teléfono de Contacto"));
-        panelFormulario.add(txtTelefono);
-        panelFormulario.add(crearEtiqueta("Dirección Domiciliaria"));
-        panelFormulario.add(txtDireccion);
-
-        panelPrincipal.add(panelFormulario, BorderLayout.CENTER);
-
-        JPanel panelAcciones = new JPanel(new GridLayout(2, 1, 0, 12));
-        panelAcciones.setBackground(colorFondo);
-        panelAcciones.setBorder(new EmptyBorder(30, 0, 0, 0));
-
-        JPanel panelFilaSuperior = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
-        panelFilaSuperior.setBackground(colorFondo);
-
-        btnGuardar = new JButton("Guardar Cliente");
-        btnGuardar.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        btnGuardar.setForeground(Color.WHITE);
-        btnGuardar.setBackground(colorAzulGuardar);
-        btnGuardar.setFocusPainted(false);
-        btnGuardar.setBorder(BorderFactory.createEmptyBorder(12, 25, 12, 25));
-        btnGuardar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-
-        btnGuardar.addMouseListener(new MouseAdapter() {
+        txtNombre = crearTextField();
+        txtNombre.addKeyListener(new KeyAdapter() {
             @Override
-            public void mouseEntered(MouseEvent e) {
-                btnGuardar.setBackground(modoEdicion ? colorVerdeHover : colorAzulHover);
-            }
-            @Override
-            public void mouseExited(MouseEvent e) {
-                btnGuardar.setBackground(modoEdicion ? colorVerdeActualizar : colorAzulGuardar);
+            public void keyTyped(KeyEvent e) {
+                char c = e.getKeyChar();
+                if (!Character.isLetter(c) && !Character.isWhitespace(c) && c != KeyEvent.VK_BACK_SPACE) {
+                    e.consume();
+                }
             }
         });
+        agregarCampoFormulario(panelForm, gbc, 0, "Nombre:", txtNombre);
 
-        btnSecundario = new JButton("Ver Clientes");
-        btnSecundario.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        btnSecundario.setForeground(colorTextoPrincipal);
-        btnSecundario.setBackground(colorContenedor);
-        btnSecundario.setFocusPainted(false);
-        btnSecundario.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(colorBorde, 1),
-                BorderFactory.createEmptyBorder(11, 25, 11, 25)
-        ));
-        btnSecundario.setCursor(new Cursor(Cursor.HAND_CURSOR));
-
-        btnSecundario.addActionListener(e -> {
-            if (modoEdicion) {
-                limpiarFormulario();
-            } else if (accionVerClientesListener != null) {
-                accionVerClientesListener.actionPerformed(e);
+        txtCedula = crearTextField();
+        txtCedula.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyTyped(KeyEvent e) {
+                char c = e.getKeyChar();
+                if (!Character.isDigit(c) || txtCedula.getText().length() >= 10) {
+                    e.consume();
+                }
             }
         });
+        agregarCampoFormulario(panelForm, gbc, 1, "Cédula:", txtCedula);
 
-        panelFilaSuperior.add(btnGuardar);
-        panelFilaSuperior.add(btnSecundario);
-        panelAcciones.add(panelFilaSuperior);
+        txtTelefono = crearTextField();
+        txtTelefono.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyTyped(KeyEvent e) {
+                char c = e.getKeyChar();
+                if (!Character.isDigit(c) || txtTelefono.getText().length() >= 10) {
+                    e.consume();
+                }
+            }
+        });
+        agregarCampoFormulario(panelForm, gbc, 2, "Teléfono:", txtTelefono);
 
-        JPanel panelFilaInferior = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
-        panelFilaInferior.setBackground(colorFondo);
+        txtDireccion = crearTextField();
+        agregarCampoFormulario(panelForm, gbc, 3, "Dirección:", txtDireccion);
 
-        btnVerCalendario = new JButton("Ver Calendario");
-        btnVerCalendario.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        btnVerCalendario.setForeground(colorTextoPrincipal);
-        btnVerCalendario.setBackground(colorContenedor);
-        btnVerCalendario.setFocusPainted(false);
-        btnVerCalendario.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(colorBorde, 1),
-                BorderFactory.createEmptyBorder(11, 20, 11, 20)
-        ));
-        btnVerCalendario.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 15));
+        panelBotones.setBackground(colorFondo);
 
-        panelFilaInferior.add(btnVerCalendario);
-        panelAcciones.add(panelFilaInferior);
+        btnGuardar = crearBoton("Guardar Cliente", colorTeal);
+        btnVerLista = crearBoton("Ver Lista", colorAzulOscuro);
+        btnCalendario = crearBoton("Calendario", colorAzulOscuro);
 
-        panelPrincipal.add(panelAcciones, BorderLayout.SOUTH);
+        panelBotones.add(btnGuardar);
+        panelBotones.add(btnVerLista);
+        panelBotones.add(btnCalendario);
 
-        add(panelPrincipal);
+        add(panelHeader, BorderLayout.NORTH);
+        add(panelForm, BorderLayout.CENTER);
+        add(panelBotones, BorderLayout.SOUTH);
     }
 
-    private JLabel crearEtiqueta(String texto) {
-        JLabel label = new JLabel(texto);
+    private void agregarCampoFormulario(JPanel panel, GridBagConstraints gbc, int fila, String labelText, JTextField textField) {
+        gbc.gridx = 0;
+        gbc.gridy = fila * 2;
+        gbc.weightx = 1.0;
+        JLabel label = new JLabel(labelText);
         label.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        label.setForeground(colorTextoPrincipal);
-        label.setBorder(new EmptyBorder(5, 0, 0, 0));
-        return label;
+        label.setForeground(colorAzulOscuro);
+        panel.add(label, gbc);
+
+        gbc.gridy = (fila * 2) + 1;
+        panel.add(textField, gbc);
     }
 
-    private JTextField crearCampoTexto() {
-        JTextField campo = new JTextField();
-        campo.setFont(new Font("Segoe UI", Font.PLAIN, 15));
-        campo.setForeground(Color.WHITE);
-        campo.setBackground(colorContenedor);
-        campo.setCaretColor(Color.WHITE);
-        campo.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(colorBorde, 1),
-                BorderFactory.createEmptyBorder(8, 12, 8, 12)
+    private JTextField crearTextField() {
+        JTextField tf = new JTextField();
+        tf.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        tf.setPreferredSize(new Dimension(380, 38));
+        tf.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(Color.decode("#CBD5E1"), 1, true),
+                BorderFactory.createEmptyBorder(5, 10, 5, 10)
         ));
-        return campo;
+        return tf;
     }
 
-    private void configurarFiltroSoloLetras(JTextField campo) {
-        ((AbstractDocument) campo.getDocument()).setDocumentFilter(new DocumentFilter() {
-            @Override
-            public void insertString(FilterBypass fb, int offset, String string, AttributeSet attr) throws BadLocationException {
-                if (string != null && string.matches("^[a-zA-ZáéíóúÁÉÍÓÚñÑ\\s]+$")) {
-                    super.insertString(fb, offset, string, attr);
-                }
-            }
-            @Override
-            public void replace(FilterBypass fb, int offset, int length, String text, AttributeSet attrs) throws BadLocationException {
-                if (text != null && text.matches("^[a-zA-ZáéíóúÁÉÍÓÚñÑ\\s]+$")) {
-                    super.replace(fb, offset, length, text, attrs);
-                }
-            }
-        });
-    }
-
-    private void configurarFiltroSoloNumeros(JTextField campo, int maxCaracteres) {
-        ((AbstractDocument) campo.getDocument()).setDocumentFilter(new DocumentFilter() {
-            @Override
-            public void insertString(FilterBypass fb, int offset, String string, AttributeSet attr) throws BadLocationException {
-                if (string != null && string.matches("^\\d+$") && (fb.getDocument().getLength() + string.length() <= maxCaracteres)) {
-                    super.insertString(fb, offset, string, attr);
-                }
-            }
-            @Override
-            public void replace(FilterBypass fb, int offset, int length, String text, AttributeSet attrs) throws BadLocationException {
-                if (text != null && text.matches("^\\d+$") && (fb.getDocument().getLength() - length + text.length() <= maxCaracteres)) {
-                    super.replace(fb, offset, length, text, attrs);
-                }
-            }
-        });
+    private JButton crearBoton(String texto, Color bg) {
+        JButton btn = new JButton(texto);
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btn.setBackground(bg);
+        btn.setForeground(Color.WHITE);
+        btn.setFocusPainted(false);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btn.setPreferredSize(new Dimension(130, 40));
+        return btn;
     }
 
     public String getNombre() { return txtNombre.getText().trim(); }
@@ -220,61 +143,44 @@ public class RegistroClientesView extends JFrame {
     public String getTelefono() { return txtTelefono.getText().trim(); }
     public String getDireccion() { return txtDireccion.getText().trim(); }
 
-    public void registrarAccionGuardar(ActionListener listener) { btnGuardar.addActionListener(listener); }
-    public void registrarAccionVerClientes(ActionListener listener) { this.accionVerClientesListener = listener; }
-    public void registrarAccionVerCalendario(ActionListener listener) { btnVerCalendario.addActionListener(listener); }
+    public JTextField getTxtNombre() { return txtNombre; }
+    public JTextField getTxtCedula() { return txtCedula; }
+    public JTextField getTxtTelefono() { return txtTelefono; }
+    public JTextField getTxtDireccion() { return txtDireccion; }
 
-    public void cargarDatosEdicion(String cedula, String nombre, String telefono, String direccion) {
-        modoEdicion = true;
-        btnVerCalendario.setEnabled(false);
+    public JButton getBtnGuardar() { return btnGuardar; }
+    public JButton getBtnVerLista() { return btnVerLista; }
+    public JButton getBtnCalendario() { return btnCalendario; }
 
-        ((AbstractDocument) txtNombre.getDocument()).setDocumentFilter(null);
-        ((AbstractDocument) txtCedula.getDocument()).setDocumentFilter(null);
-        ((AbstractDocument) txtTelefono.getDocument()).setDocumentFilter(null);
-
-        txtCedula.setText(cedula);
-        txtNombre.setText(nombre);
-        txtTelefono.setText(telefono);
-        txtDireccion.setText(direccion);
-
-        configurarFiltroSoloLetras(txtNombre);
-        configurarFiltroSoloNumeros(txtCedula, 10);
-        configurarFiltroSoloNumeros(txtTelefono, 10);
-
-        txtCedula.setEditable(false);
-        lblTitulo.setText("Actualizar Cliente");
-        lblSubtitulo.setText("Modificando los datos del cliente con Cédula: " + cedula);
-        btnGuardar.setText("Actualizar Datos");
-        btnGuardar.setBackground(colorVerdeActualizar);
-        btnSecundario.setText("Cancelar Edición");
+    public void mostrarMensajeExito(String mensaje) {
+        JOptionPane.showMessageDialog(this, mensaje, "Éxito", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    public void mostrarMensajeExito(String mensaje) { JOptionPane.showMessageDialog(this, mensaje, "Éxito", JOptionPane.INFORMATION_MESSAGE); }
-    public void mostrarMensajeError(String mensaje) { JOptionPane.showMessageDialog(this, mensaje, "Aviso", JOptionPane.WARNING_MESSAGE); }
+    public void mostrarMensajeError(String mensaje) {
+        JOptionPane.showMessageDialog(this, mensaje, "Error", JOptionPane.ERROR_MESSAGE);
+    }
 
     public void limpiarFormulario() {
-        modoEdicion = false;
-        btnVerCalendario.setEnabled(true);
-
-        ((AbstractDocument) txtNombre.getDocument()).setDocumentFilter(null);
-        ((AbstractDocument) txtCedula.getDocument()).setDocumentFilter(null);
-        ((AbstractDocument) txtTelefono.getDocument()).setDocumentFilter(null);
-
         txtNombre.setText("");
         txtCedula.setText("");
         txtTelefono.setText("");
         txtDireccion.setText("");
-
-        configurarFiltroSoloLetras(txtNombre);
-        configurarFiltroSoloNumeros(txtCedula, 10);
-        configurarFiltroSoloNumeros(txtTelefono, 10);
-
-        txtCedula.setEditable(true);
-        lblTitulo.setText("Registro de Clientes");
-        lblSubtitulo.setText("Ingrese las credenciales del nuevo usuario");
-        btnGuardar.setText("Guardar Cliente");
-        btnGuardar.setBackground(colorAzulGuardar);
-        btnSecundario.setText("Ver Clientes");
-        txtNombre.requestFocus();
     }
+
+    public void limpiarCampos() {
+        limpiarFormulario();
+    }
+
+    public void cargarDatosEdicion(String cedula, String nombre, String telefono, String direccion) {
+        txtCedula.setText(cedula);
+        txtNombre.setText(nombre);
+        txtTelefono.setText(telefono);
+        txtDireccion.setText(direccion);
+    }
+
+    public void registrarAccionGuardar(ActionListener listener) { btnGuardar.addActionListener(listener); }
+    public void registrarAccionVerClientes(ActionListener listener) { btnVerLista.addActionListener(listener); }
+    public void registrarAccionVerCalendario(ActionListener listener) { btnCalendario.addActionListener(listener); }
+    public void registrarAccionVerLista(ActionListener listener) { btnVerLista.addActionListener(listener); }
+    public void registrarAccionCalendario(ActionListener listener) { btnCalendario.addActionListener(listener); }
 }

@@ -5,6 +5,7 @@ import org.example.controller.CitaController;
 import org.example.controller.ClienteController;
 import org.example.view.AgendaView;
 import org.example.view.ConsultaClientesView;
+import org.example.view.HistorialReportesView;
 import org.example.view.RegistroCitasView;
 import org.example.view.RegistroClientesView;
 
@@ -18,11 +19,12 @@ public class Main {
             RegistroCitasView vistaRegistroCitas = new RegistroCitasView();
             AgendaView vistaAgenda = new AgendaView();
 
-            new ClienteController(vistaRegistroClientes, vistaConsultaClientes);
+            ClienteController clienteController = new ClienteController(vistaRegistroClientes, vistaConsultaClientes);
+            AgendaController agendaController = new AgendaController(vistaAgenda);
+            CitaController citaController = new CitaController();
 
-            AgendaController agendaController = new AgendaController(vistaAgenda, vistaRegistroCitas);
-
-            new CitaController(vistaRegistroCitas, vistaRegistroClientes, agendaController);
+            agendaController.setControladores(citaController, clienteController);
+            vistaAgenda.setControladores(citaController, clienteController);
 
             vistaRegistroClientes.registrarAccionVerClientes(e -> {
                 vistaRegistroClientes.setVisible(false);
@@ -38,6 +40,11 @@ public class Main {
             vistaAgenda.registrarAccionRegresar(e -> {
                 vistaAgenda.setVisible(false);
                 vistaRegistroClientes.setVisible(true);
+            });
+
+            vistaAgenda.registrarAccionHistorial(e -> {
+                HistorialReportesView vistaHistorial = new HistorialReportesView(citaController, clienteController);
+                vistaHistorial.setVisible(true);
             });
 
             vistaRegistroClientes.setVisible(true);
