@@ -49,4 +49,13 @@ public class ProductoController {
         List<Producto> productosFiltrados = productoDAO.buscarPorFiltros(busqueda, categoria);
         vistaInventario.cargarTabla(productosFiltrados);
     }
+
+    public boolean descontarStockAutomatico(String codigoProducto, int cantidad) {
+        if (cantidad <= 0) return false;
+        boolean exito = productoDAO.descontarStock(codigoProducto, cantidad);
+        if (exito) {
+            cargarProductos();
+        }
+        return exito;
+    }
 }
