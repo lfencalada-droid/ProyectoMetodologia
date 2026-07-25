@@ -324,7 +324,7 @@ public class AgendaView extends JFrame {
 
     public void mostrarModalRegistroAbonos(Cita cita, Window parentWindow, boolean recargarDirectorio) {
         JDialog dialog = new JDialog(parentWindow, "Detalle y Registro de Abonos", Dialog.ModalityType.APPLICATION_MODAL);
-        dialog.setSize(600, 550);
+        dialog.setSize(650, 560);
         dialog.setLocationRelativeTo(parentWindow);
         dialog.setLayout(new BorderLayout());
 
@@ -381,37 +381,62 @@ public class AgendaView extends JFrame {
 
         JLabel lblTit = new JLabel("Abono " + numAbono);
         lblTit.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        lblTit.setForeground(colorAzulOscuro);
         lblTit.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JLabel lblEstado = new JLabel(yaPagado ? " PAGADO " : " PENDIENTE ");
         lblEstado.setOpaque(true);
-        lblEstado.setBackground(yaPagado ? colorVerdePagado : Color.LIGHT_GRAY);
-        lblEstado.setForeground(yaPagado ? colorVerdeTexto : Color.DARK_GRAY);
+        lblEstado.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblEstado.setBackground(yaPagado ? colorVerdePagado : Color.decode("#E2E8F0"));
+        lblEstado.setForeground(yaPagado ? colorVerdeTexto : Color.decode("#475569"));
         lblEstado.setAlignmentX(Component.CENTER_ALIGNMENT);
 
+        // MONTO: Letras negras e intensas
         JTextField txtMonto = new JTextField(yaPagado ? String.valueOf(datos.getDouble("monto")) : "");
-        txtMonto.setMaximumSize(new Dimension(150, 30));
+        txtMonto.setMaximumSize(new Dimension(160, 32));
+        txtMonto.setFont(new Font("Segoe UI", Font.BOLD, 14));
         txtMonto.setForeground(Color.BLACK);
-        txtMonto.setEnabled(!yaPagado && !completada);
+        txtMonto.setDisabledTextColor(Color.BLACK);
+        txtMonto.setBackground(Color.WHITE);
+        txtMonto.setEditable(!yaPagado && !completada); // Bloquea edición si ya pagó, pero mantiene visualización nítida
 
+        // MÉTODO: Totalmente visible y nítido
         JComboBox<String> cbMetodo = new JComboBox<>(new String[]{"Efectivo", "Transferencia"});
         if (yaPagado) cbMetodo.setSelectedItem(datos.getString("metodo"));
-        cbMetodo.setMaximumSize(new Dimension(150, 30));
+        cbMetodo.setMaximumSize(new Dimension(160, 32));
+        cbMetodo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         cbMetodo.setForeground(Color.BLACK);
-        cbMetodo.setEnabled(!yaPagado && !completada);
+        cbMetodo.setBackground(Color.WHITE);
 
-        JTextField txtFecha = new JTextField(yaPagado ? datos.getString("fechaHora") : "AutoGenerada");
-        txtFecha.setMaximumSize(new Dimension(150, 30));
+        // FECHA/HORA: Letras negras y legibles
+        String fechaVisible = yaPagado ? datos.getString("fechaHora") : "Pendiente";
+        JTextField txtFecha = new JTextField(fechaVisible);
+        txtFecha.setMaximumSize(new Dimension(160, 32));
+        txtFecha.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         txtFecha.setForeground(Color.BLACK);
-        txtFecha.setEnabled(false);
+        txtFecha.setDisabledTextColor(Color.BLACK);
+        txtFecha.setBackground(Color.WHITE);
+        txtFecha.setEditable(false); // Solo lectura pero con contraste 100%
 
+        // BOTÓN: Color turquesa con texto blanco brillante siempre visible
         JButton btnGuardar = new JButton("Guardar Abono");
+        btnGuardar.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnGuardar.setBackground(colorTeal);
         btnGuardar.setForeground(Color.WHITE);
+        btnGuardar.setFocusPainted(false);
         btnGuardar.setAlignmentX(Component.CENTER_ALIGNMENT);
-        btnGuardar.setEnabled(!yaPagado && !completada);
+        btnGuardar.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         btnGuardar.addActionListener(e -> {
+            if (yaPagado) {
+                JOptionPane.showMessageDialog(panel, "Este abono ya se encuentra registrado y pagado.", "Abono Pagado", JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+            if (completada) {
+                JOptionPane.showMessageDialog(panel, "El saldo total ya ha sido cubierto.", "Cliente al Día", JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+
             try {
                 double monto = Double.parseDouble(txtMonto.getText().trim());
                 if (monto <= 0) {
@@ -419,9 +444,16 @@ public class AgendaView extends JFrame {
                     return;
                 }
 
-                if (monto > saldoPendiente) {
-                    JOptionPane.showMessageDialog(panel, "El abono no puede superar el saldo pendiente de $" + saldoPendiente, "Monto Excedido", JOptionPane.WARNING_MESSAGE);
-                    return;
+                if (numAbono == cita.getCantidadAbonos()) {
+                    if (monto != saldoPendiente) {
+                        JOptionPane.showMessageDialog(panel, "Al ser el último abono, el monto debe saldar la deuda restante exactamente: $" + saldoPendiente, "Monto Inválido", JOptionPane.WARNING_MESSAGE);
+                        return;
+                    }
+                } else {
+                    if (monto >= saldoPendiente) {
+                        JOptionPane.showMessageDialog(panel, "El abono no puede cubrir o superar el saldo total antes de la última cuota. Saldo actual: $" + saldoPendiente, "Monto Excedido", JOptionPane.WARNING_MESSAGE);
+                        return;
+                    }
                 }
 
                 if (citaController.registrarPagoAbono(cita.getId(), monto, cbMetodo.getSelectedItem().toString())) {
@@ -441,9 +473,9 @@ public class AgendaView extends JFrame {
             }
         });
 
-        panel.add(Box.createVerticalStrut(10));
+        panel.add(Box.createVerticalStrut(12));
         panel.add(lblTit);
-        panel.add(Box.createVerticalStrut(10));
+        panel.add(Box.createVerticalStrut(8));
         panel.add(lblEstado);
         panel.add(Box.createVerticalStrut(15));
         panel.add(new JLabel("Monto ($):"));
@@ -454,9 +486,9 @@ public class AgendaView extends JFrame {
         panel.add(Box.createVerticalStrut(10));
         panel.add(new JLabel("Fecha/Hora:"));
         panel.add(txtFecha);
-        panel.add(Box.createVerticalStrut(15));
+        panel.add(Box.createVerticalStrut(18));
         panel.add(btnGuardar);
-        panel.add(Box.createVerticalStrut(10));
+        panel.add(Box.createVerticalStrut(12));
 
         return panel;
     }
@@ -598,7 +630,8 @@ public class AgendaView extends JFrame {
                 totalAbonado = servicio.getCosto();
             }
 
-            boolean pagadoCompleto = !esPagoPorAbonos || (cita != null && totalAbonado >= cita.getCostoTotal());
+            double saldoRestante = (cita != null) ? (cita.getCostoTotal() - totalAbonado) : 0.0;
+            boolean pagadoCompleto = !esPagoPorAbonos || (cita != null && saldoRestante <= 0.0);
 
             String textoEstado;
             Color bgEstado, fgEstado;

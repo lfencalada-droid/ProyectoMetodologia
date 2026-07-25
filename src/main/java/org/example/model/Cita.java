@@ -62,4 +62,25 @@ public class Cita {
     public void setCostoTotal(double costoTotal) { this.costoTotal = costoTotal; }
     public List<Document> getAbonosRealizados() { return abonosRealizados != null ? abonosRealizados : new ArrayList<>(); }
     public void setAbonosRealizados(List<Document> abonosRealizados) { this.abonosRealizados = abonosRealizados; }
+
+    // --- NUEVOS MÉTODOS PARA VALIDACIÓN DE DEUDAS ---
+
+    public double getTotalAbonado() {
+        if (abonosRealizados == null || abonosRealizados.isEmpty()) {
+            return 0.0;
+        }
+        double total = 0.0;
+        for (Document abono : abonosRealizados) {
+            // Asumiendo que guardaste el monto con la clave "monto" en el Document de MongoDB
+            Object montoObj = abono.get("monto");
+            if (montoObj instanceof Number) {
+                total += ((Number) montoObj).doubleValue();
+            }
+        }
+        return total;
+    }
+
+    public double getSaldoPendiente() {
+        return costoTotal - getTotalAbonado();
+    }
 }
