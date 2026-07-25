@@ -1,6 +1,8 @@
 package org.example.view;
 
+import dao.DeudaDAO;
 import org.bson.Document;
+import org.example.config.MongoDBConfig;
 import org.example.controller.CitaController;
 import org.example.controller.ClienteController;
 import org.example.model.Cita;
@@ -52,10 +54,9 @@ public class AgendaView extends JFrame {
     private Set<String> citasPagadas = new HashSet<>();
     private Set<String> citasAbono = new HashSet<>();
 
-    // Paleta de Colores Profesional Renovada
     private final Color colorAzulOscuro = Color.decode("#153462");
-    private final Color colorMenuLateralBg = Color.decode("#0F172A"); // Azul Noche Slate
-    private final Color colorBotonMenu = Color.decode("#2563EB");     // Azul Real Vibrante
+    private final Color colorMenuLateralBg = Color.decode("#0F172A");
+    private final Color colorBotonMenu = Color.decode("#2563EB");
     private final Color colorVerdePagado = Color.decode("#D1FAE5");
     private final Color colorVerdeTexto = Color.decode("#065F46");
     private final Color colorCremaAbono = Color.decode("#FEF3C7");
@@ -74,7 +75,6 @@ public class AgendaView extends JFrame {
 
         fechaInicioSemana = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
 
-        // PANEL LATERAL (NUEVO DISEÑO MEJORADO)
         JPanel panelLateral = new JPanel();
         panelLateral.setBackground(colorMenuLateralBg);
         panelLateral.setPreferredSize(new Dimension(240, 680));
@@ -82,7 +82,7 @@ public class AgendaView extends JFrame {
         panelLateral.setBorder(new EmptyBorder(30, 12, 20, 12));
 
         JLabel lblMenu = new JLabel("Menú Principal");
-        lblMenu.setFont(new Font("Segoe UI", Font.BOLD, 22)); // Título más grande
+        lblMenu.setFont(new Font("Segoe UI", Font.BOLD, 22));
         lblMenu.setForeground(Color.WHITE);
         panelLateral.add(lblMenu);
 
@@ -184,10 +184,10 @@ public class AgendaView extends JFrame {
         JButton btn = new JButton(texto);
         btn.setBackground(bg);
         btn.setForeground(bg.equals(Color.WHITE) ? colorMenuLateralBg : Color.WHITE);
-        btn.setFont(new Font("Segoe UI", Font.BOLD, 15)); // Letras más grandes
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 15));
         btn.setFocusPainted(false);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btn.setPreferredSize(new Dimension(205, 48));   // Botones más amplios
+        btn.setPreferredSize(new Dimension(205, 48));
         btn.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
         return btn;
     }
@@ -280,7 +280,6 @@ public class AgendaView extends JFrame {
         List<Cita> citasConAbonos = citaController.obtenerCitasPorAbonos();
         List<Cliente> clientes = clienteController != null ? clienteController.obtenerTodos() : List.of();
 
-        // ORDENAR: El cliente / cita más reciente primero
         citasConAbonos.sort((c1, c2) -> {
             String f1 = c1.getFecha() != null ? c1.getFecha() : "";
             String f2 = c2.getFecha() != null ? c2.getFecha() : "";
@@ -573,6 +572,12 @@ public class AgendaView extends JFrame {
         tablaDeudas.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 calcularClienteSeleccionado.run();
+                int row = tablaDeudas.getSelectedRow();
+                if (row != -1 && row < citasFiltradasMostradas.size()) {
+                    Cita citaSel = citasFiltradasMostradas.get(row);
+                    String nomCliente = tableModel.getValueAt(row, 0).toString();
+                    verificarYMostrarAlertaDeuda(citaSel.getCedulaCliente(), nomCliente);
+                }
             }
         });
 
@@ -680,7 +685,6 @@ public class AgendaView extends JFrame {
         cbMetodo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         cbMetodo.setForeground(Color.BLACK);
         cbMetodo.setBackground(Color.WHITE);
-        // DESHABILITAR COMBOBOX SI YA FUE PAGADO O ESTÁ COMPLETADO:
         cbMetodo.setEnabled(!yaPagado && !completada);
 
         String fechaVisible = yaPagado ? (datos.containsKey("fechaHora") ? datos.getString("fechaHora") : datos.getString("fecha")) : "Pendiente";
@@ -826,7 +830,70 @@ public class AgendaView extends JFrame {
         tablaCalendario.repaint();
     }
 
+    public void verificarYMostrarAlertaDeuda(String cedulaCliente, String nombreCliente) {
+        if (cedulaCliente == null || cedulaCliente.trim().isEmpty()) return;
+        try {
+            DeudaDAO deudaDAO = new DeudaDAO(MongoDBConfig.getDatabase());
+            DeudaDAO.ResumenDeudaCliente resumen = deudaDAO.obtenerResumenDeuda(cedulaCliente);
+            if (resumen != null && resumen.saldoPendiente > 0.01) {
+                mostrarAlertaDeudaPendiente(nombreCliente != null ? nombreCliente : cedulaCliente, resumen.saldoPendiente);
+            }
+        } catch (Exception ex) {}
+    }
+
+    public void mostrarAlertaDeudaPendiente(String nombreCliente, double saldoPendiente) {
+        JDialog modalAlerta = new JDialog(this, "Alerta de Saldo Pendiente", true);
+        modalAlerta.setSize(420, 220);
+        modalAlerta.setLocationRelativeTo(this);
+        modalAlerta.setLayout(new BorderLayout());
+
+        JPanel panelCentral = new JPanel();
+        panelCentral.setLayout(new BoxLayout(panelCentral, BoxLayout.Y_AXIS));
+        panelCentral.setBackground(Color.decode("#FEF3C7"));
+        panelCentral.setBorder(new EmptyBorder(20, 25, 15, 25));
+
+        JLabel lblIconoTitulo = new JLabel("VALORES PENDIENTES");
+        lblIconoTitulo.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        lblIconoTitulo.setForeground(Color.decode("#92400E"));
+        lblIconoTitulo.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        String mensajeHtml = "<html><center>El cliente <b>" + nombreCliente + "</b> registra un saldo pendiente acumulado de:<br><br>"
+                + "<font size='5' color='#DC2626'><b>$" + String.format("%.2f", saldoPendiente).replace(".", ",") + "</b></font></center></html>";
+
+        JLabel lblMensaje = new JLabel(mensajeHtml);
+        lblMensaje.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        lblMensaje.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        panelCentral.add(lblIconoTitulo);
+        panelCentral.add(Box.createVerticalStrut(15));
+        panelCentral.add(lblMensaje);
+
+        JPanel panelBoton = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        panelBoton.setBackground(Color.decode("#FEF3C7"));
+
+        JButton btnEntendido = new JButton("Entendido / Continuar");
+        btnEntendido.setBackground(Color.decode("#D97706"));
+        btnEntendido.setForeground(Color.WHITE);
+        btnEntendido.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnEntendido.setFocusPainted(false);
+        btnEntendido.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnEntendido.addActionListener(e -> modalAlerta.dispose());
+
+        panelBoton.add(btnEntendido);
+
+        modalAlerta.add(panelCentral, BorderLayout.CENTER);
+        modalAlerta.add(panelBoton, BorderLayout.SOUTH);
+        modalAlerta.setVisible(true);
+    }
+
     public void mostrarPerfilCliente(Cliente cliente, Cita cita, Servicio servicio, Consumer<String> callback) {
+        String cedula = (cliente != null) ? cliente.getCedula() : (cita != null ? cita.getCedulaCliente() : null);
+        String nombreCliente = (cliente != null && cliente.getNombre() != null) ? cliente.getNombre() : "Cliente";
+
+        if (cedula != null) {
+            verificarYMostrarAlertaDeuda(cedula, nombreCliente);
+        }
+
         JDialog dialog = new JDialog(this, "Información del Cliente", true);
         dialog.setSize(380, 560);
         dialog.setLocationRelativeTo(this);
@@ -839,7 +906,6 @@ public class AgendaView extends JFrame {
         panelHeader.setBackground(colorAzulOscuro);
         panelHeader.setBorder(new EmptyBorder(20, 20, 20, 20));
 
-        String nombreCliente = (cliente != null && cliente.getNombre() != null) ? cliente.getNombre() : "Cliente";
         String inicial = nombreCliente.isEmpty() ? "?" : nombreCliente.substring(0, 1).toUpperCase();
 
         JLabel lblAvatar = new JLabel(inicial, SwingConstants.CENTER);
@@ -865,7 +931,7 @@ public class AgendaView extends JFrame {
         panelDetalles.setBackground(Color.decode("#F8FAFC"));
         panelDetalles.setBorder(new EmptyBorder(20, 25, 20, 25));
 
-        String cedula = (cliente != null) ? cliente.getCedula() : (cita != null ? cita.getCedulaCliente() : "N/A");
+        String cedulaVis = (cliente != null) ? cliente.getCedula() : (cita != null ? cita.getCedulaCliente() : "N/A");
         String telefono = "N/A";
         if (cliente != null) {
             try {
@@ -875,7 +941,7 @@ public class AgendaView extends JFrame {
             }
         }
 
-        agregarFilaDetalle(panelDetalles, "Cédula:", cedula);
+        agregarFilaDetalle(panelDetalles, "Cédula:", cedulaVis);
         agregarFilaDetalle(panelDetalles, "Teléfono:", telefono);
         agregarFilaDetalle(panelDetalles, "Fecha:", cita != null ? cita.getFecha() : "N/A");
         agregarFilaDetalle(panelDetalles, "Hora:", cita != null ? cita.getHora() : "N/A");

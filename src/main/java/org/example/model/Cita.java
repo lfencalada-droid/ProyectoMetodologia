@@ -12,7 +12,6 @@ public class Cita {
     private int numPersonas;
     private String estado;
 
-    // Nuevos campos para Abonos
     private String tipoPago;
     private int cantidadAbonos;
     private double costoTotal;
@@ -43,7 +42,6 @@ public class Cita {
         this.abonosRealizados = new ArrayList<>();
     }
 
-    // Getters y Setters base
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
     public String getCedulaCliente() { return cedulaCliente; }
@@ -53,7 +51,6 @@ public class Cita {
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }
 
-    // Getters y Setters para Abonos
     public String getTipoPago() { return tipoPago; }
     public void setTipoPago(String tipoPago) { this.tipoPago = tipoPago; }
     public int getCantidadAbonos() { return cantidadAbonos; }
@@ -62,8 +59,6 @@ public class Cita {
     public void setCostoTotal(double costoTotal) { this.costoTotal = costoTotal; }
     public List<Document> getAbonosRealizados() { return abonosRealizados != null ? abonosRealizados : new ArrayList<>(); }
     public void setAbonosRealizados(List<Document> abonosRealizados) { this.abonosRealizados = abonosRealizados; }
-
-    // --- NUEVOS MÉTODOS PARA VALIDACIÓN DE DEUDAS ---
 
     public double getTotalAbonado() {
         if (abonosRealizados == null || abonosRealizados.isEmpty()) {

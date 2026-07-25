@@ -3,6 +3,7 @@ package dao;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import static com.mongodb.client.model.Filters.eq;
+import static com.mongodb.client.model.Filters.or;
 import org.bson.Document;
 
 import java.util.ArrayList;
@@ -17,33 +18,51 @@ public class DeudaDAO {
         this.abonosCollection = database.getCollection("abonos");
     }
 
-    // Método para obtener el resumen completo de deudas de un cliente
     public ResumenDeudaCliente obtenerResumenDeuda(String idCliente) {
         double totalServicios = 0.0;
         double totalAbonado = 0.0;
         String fechaUltimoPago = "Sin pagos registrados";
         List<Document> listaAbonos = new ArrayList<>();
 
-        // 1. Sumar costo total de citas/servicios del cliente
-        for (Document cita : citasCollection.find(eq("idCliente", idCliente))) {
+        for (Document cita : citasCollection.find(or(eq("cedulaCliente", idCliente), eq("idCliente", idCliente)))) {
             Double costo = cita.getDouble("costoTotal");
             if (costo != null) {
                 totalServicios += costo;
             }
+
+            List<Document> abonosIncrustados = cita.getList("abonos", Document.class);
+            if (abonosIncrustados != null) {
+                for (Document abono : abonosIncrustados) {
+                    listaAbonos.add(abono);
+                    Double monto = abono.getDouble("monto");
+                    if (monto != null) {
+                        totalAbonado += monto;
+                    }
+
+                    String fecha = abono.getString("fechaHora");
+                    if (fecha == null) {
+                        fecha = abono.getString("fecha");
+                    }
+                    if (fecha != null) {
+                        fechaUltimoPago = fecha;
+                    }
+                }
+            }
         }
 
-        // 2. Traer todos los abonos realizados por el cliente
-        for (Document abono : abonosCollection.find(eq("idCliente", idCliente))) {
+        for (Document abono : abonosCollection.find(or(eq("cedulaCliente", idCliente), eq("idCliente", idCliente)))) {
             listaAbonos.add(abono);
             Double monto = abono.getDouble("monto");
             if (monto != null) {
                 totalAbonado += monto;
             }
 
-            // Capturar la fecha del último pago
-            String fecha = abono.getString("fecha");
+            String fecha = abono.getString("fechaHora");
+            if (fecha == null) {
+                fecha = abono.getString("fecha");
+            }
             if (fecha != null) {
-                fechaUltimoPago = fecha; // Al venir ordenados o iterar, la última actualización queda asignada
+                fechaUltimoPago = fecha;
             }
         }
 
@@ -52,7 +71,6 @@ public class DeudaDAO {
         return new ResumenDeudaCliente(saldoPendiente, totalAbonado, fechaUltimoPago, listaAbonos);
     }
 
-    // Clase DTO simple para transportar la información a la vista
     public static class ResumenDeudaCliente {
         public double saldoPendiente;
         public double totalAbonado;

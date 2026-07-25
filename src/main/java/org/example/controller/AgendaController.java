@@ -76,8 +76,14 @@ public class AgendaController {
 
                                 if (tieneServicio) {
                                     if ("Pago por Abonos".equals(cita.getTipoPago())) {
-                                        double totalAbonado = cita.getAbonosRealizados().stream().mapToDouble(a -> a.getDouble("monto")).sum();
-                                        if (totalAbonado >= cita.getCostoTotal()) {
+                                        double totalAbonado = 0.0;
+                                        if (cita.getAbonosRealizados() != null) {
+                                            totalAbonado = cita.getAbonosRealizados().stream()
+                                                    .mapToDouble(a -> a.getDouble("monto"))
+                                                    .sum();
+                                        }
+
+                                        if (totalAbonado >= cita.getCostoTotal() && cita.getCostoTotal() > 0) {
                                             vistaAgenda.marcarCitaComoPagada(row, col);
                                         } else {
                                             vistaAgenda.marcarCitaComoAbono(row, col);
@@ -180,6 +186,8 @@ public class AgendaController {
             }
 
             Cita nuevaCita = new Cita(cedula, f, h, numPersonas);
+            nuevaCita.setTipoPago(vistaRegistro.getTipoPago());
+            nuevaCita.setCantidadAbonos(vistaRegistro.getNumeroAbonos());
 
             if (citaController.agendarCita(nuevaCita)) {
                 vistaRegistro.mostrarMensajeExito("Cita agendada correctamente.");
@@ -221,9 +229,7 @@ public class AgendaController {
                 cita.setCantidadAbonos(cantidadAbonos);
                 cita.setCostoTotal(costo);
 
-                if ("Pago por Abonos".equals(tipoPago)) {
-                    citaController.actualizarCita(cita);
-                }
+                citaController.actualizarCita(cita);
 
                 Servicio s = new Servicio(cita.getCedulaCliente(), tipo, costo, fecha, hora);
 

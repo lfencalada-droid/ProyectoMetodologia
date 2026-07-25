@@ -24,7 +24,6 @@ public class RegistroServicioView extends JDialog {
     private final Color colorTeal = Color.decode("#4FA095");
     private final Color colorRojo = Color.decode("#EF4444");
 
-    // SE AÑADIÓ numPersonas AL CONSTRUCTOR
     public RegistroServicioView(Frame parent, String cedulaCliente, String fecha, String hora, int numPersonas) {
         super(parent, "Registrar Servicio", true);
         this.numeroPersonas = numPersonas;
@@ -67,7 +66,6 @@ public class RegistroServicioView extends JDialog {
         comboServicio.setMaximumSize(new Dimension(340, 38));
         comboServicio.setBackground(Color.WHITE);
 
-        // --- CAMPOS OCULTOS DE PAGOS/ABONOS ---
         lblTipoPago = new JLabel("Método de Pago:");
         lblTipoPago.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblTipoPago.setForeground(colorAzulOscuro);
@@ -82,7 +80,6 @@ public class RegistroServicioView extends JDialog {
         cbCantidadAbonos.setMaximumSize(new Dimension(340, 38));
         cbCantidadAbonos.setBackground(Color.WHITE);
 
-        // Ocultos por defecto
         lblTipoPago.setVisible(false);
         cbTipoPago.setVisible(false);
         cbCantidadAbonos.setVisible(false);
@@ -99,7 +96,6 @@ public class RegistroServicioView extends JDialog {
                 BorderFactory.createEmptyBorder(5, 10, 5, 10)
         ));
 
-        // Filtro de solo números
         txtMonto.addKeyListener(new KeyAdapter() {
             @Override
             public void keyTyped(KeyEvent e) {
@@ -113,7 +109,6 @@ public class RegistroServicioView extends JDialog {
             }
         });
 
-        // --- LÓGICA INTELIGENTE ---
         comboServicio.addActionListener(e -> {
             String tipo = (String) comboServicio.getSelectedItem();
             if (tipo.equals("Consulta") || tipo.equals("Lectura")) {
@@ -192,7 +187,6 @@ public class RegistroServicioView extends JDialog {
         add(panelBotones, BorderLayout.SOUTH);
     }
 
-    // MÉTODOS DE ACCESO PARA EL CONTROLADOR
     public String getTipoServicio() { return (String) comboServicio.getSelectedItem(); }
 
     public double getCosto() {

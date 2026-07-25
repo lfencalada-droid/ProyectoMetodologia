@@ -39,7 +39,6 @@ public class CitaController {
         return true;
     }
 
-    // --- NUEVO MÉTODO PARA ACTUALIZAR DATOS DE LA CITA ---
     public boolean actualizarCita(Cita cita) {
         try {
             if (cita.getId() == null || cita.getId().isEmpty()) {
@@ -61,7 +60,6 @@ public class CitaController {
         }
     }
 
-    // Retorna las citas que son por abonos para llenar la tabla del Directorio
     public List<Cita> obtenerCitasPorAbonos() {
         List<Cita> lista = new ArrayList<>();
         try {
@@ -74,7 +72,6 @@ public class CitaController {
         return lista;
     }
 
-    // Registra una cuota. Si el saldo llega a 0, cambia el estado a COMPLETADA
     public boolean registrarPagoAbono(String idCita, double monto, String metodo) {
         try {
             Document citaDoc = coleccionCitas.find(Filters.eq("_id", new ObjectId(idCita))).first();
@@ -90,7 +87,6 @@ public class CitaController {
                     Updates.push("abonos", nuevoAbono)
             );
 
-            // Verificar si con este pago se completa la deuda
             List<Document> abonos = (List<Document>) coleccionCitas.find(Filters.eq("_id", new ObjectId(idCita))).first().get("abonos");
             double totalAbonado = abonos.stream().mapToDouble(a -> a.getDouble("monto")).sum();
             double costoTotal = citaDoc.getDouble("costoTotal");
