@@ -3,6 +3,8 @@ package org.example.dao;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.Filters;
+import com.mongodb.client.model.Updates;
+import com.mongodb.client.result.UpdateResult;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.example.model.Producto;
@@ -37,6 +39,22 @@ public class ProductoDAO {
             return true;
         } catch (Exception e) {
             System.err.println("Error al guardar el producto: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean descontarStock(String codigoProducto, int cantidad) {
+        if (cantidad <= 0) return false;
+        try {
+            Bson filtro = Filters.and(
+                    Filters.eq("codigo", codigoProducto),
+                    Filters.gte("stock", cantidad)
+            );
+            Bson actualizacion = Updates.inc("stock", -cantidad);
+            UpdateResult resultado = coleccion.updateOne(filtro, actualizacion);
+            return resultado.getModifiedCount() > 0;
+        } catch (Exception e) {
+            System.err.println("Error al descontar stock: " + e.getMessage());
             return false;
         }
     }
