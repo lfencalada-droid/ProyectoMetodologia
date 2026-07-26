@@ -36,7 +36,9 @@ public class ConsultaDeudasView extends JFrame {
 
         panelBusqueda.add(new JLabel("ID / Cédula / Nombre del Cliente:"));
         txtBuscarCliente = new JTextField(20);
-        btnBuscar = new JButton("Consultar Deuda");
+
+        btnBuscar = crearBotonEstilizado("Consultar Deuda", new Color(37, 99, 235));
+
         panelBusqueda.add(txtBuscarCliente);
         panelBusqueda.add(btnBuscar);
 
@@ -77,6 +79,34 @@ public class ConsultaDeudasView extends JFrame {
         btnBuscar.addActionListener(e -> realizarConsulta());
     }
 
+    private JButton crearBotonEstilizado(String texto, Color bg) {
+        JButton btn = new JButton(texto) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                if (getModel().isPressed()) {
+                    g2.setColor(bg.darker());
+                } else if (getModel().isRollover()) {
+                    g2.setColor(bg.brighter());
+                } else {
+                    g2.setColor(bg);
+                }
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        btn.setForeground(Color.WHITE);
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btn.setFocusPainted(false);
+        btn.setContentAreaFilled(false);
+        btn.setBorderPainted(false);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btn.setPreferredSize(new Dimension(160, 35));
+        return btn;
+    }
+
     private JPanel crearTarjetaKPI(String titulo, String valorInicial, Color colorTexto) {
         JPanel panel = new JPanel(new GridLayout(2, 1));
         panel.setBorder(BorderFactory.createCompoundBorder(
@@ -101,7 +131,7 @@ public class ConsultaDeudasView extends JFrame {
     private void realizarConsulta() {
         String idCliente = txtBuscarCliente.getText().trim();
         if (idCliente.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Por favor ingrese el identificador del cliente.", "Atención", JOptionPane.WARNING_MESSAGE);
+            mostrarAvisoPersonalizado("Por favor ingrese el identificador del cliente.", "Atención");
             return;
         }
 
@@ -122,7 +152,28 @@ public class ConsultaDeudasView extends JFrame {
         }
 
         if (resumen.historialAbonos.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "El cliente no registra deudas o abonos previos.", "Información", JOptionPane.INFORMATION_MESSAGE);
+            mostrarAvisoPersonalizado("El cliente no registra deudas o abonos previos.", "Información");
         }
+    }
+
+    private void mostrarAvisoPersonalizado(String msj, String titulo) {
+        JDialog dlg = new JDialog(this, titulo, true);
+        dlg.setSize(380, 160);
+        dlg.setLocationRelativeTo(this);
+        dlg.setLayout(new BorderLayout());
+
+        JLabel lbl = new JLabel("<html><center>" + msj + "</center></html>", SwingConstants.CENTER);
+        lbl.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        lbl.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+
+        JButton btnOk = crearBotonEstilizado("Aceptar", new Color(37, 99, 235));
+        btnOk.addActionListener(e -> dlg.dispose());
+
+        JPanel pnlBotones = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        pnlBotones.add(btnOk);
+
+        dlg.add(lbl, BorderLayout.CENTER);
+        dlg.add(pnlBotones, BorderLayout.SOUTH);
+        dlg.setVisible(true);
     }
 }

@@ -2,13 +2,12 @@ package org.example.view;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 
-public class RegistroClientesView extends JFrame {
+public class RegistroClientesView extends JDialog {
 
     private JTextField txtNombre;
     private JTextField txtCedula;
@@ -16,33 +15,34 @@ public class RegistroClientesView extends JFrame {
     private JTextField txtDireccion;
 
     private JButton btnGuardar;
-    private JButton btnVerLista;
-    private JButton btnCalendario;
+    private JButton btnCancelar;
 
-    private final Color colorAzulOscuro = Color.decode("#153462");
-    private final Color colorTeal = Color.decode("#4FA095");
-    private final Color colorFondo = Color.decode("#F8FAFC");
+    private final Color colorFondo = Color.decode("#1E293B");
+    private final Color colorCard = Color.decode("#0F172A");
+    private final Color colorTeal = Color.decode("#0D9488");
+    private final Color colorRojo = Color.decode("#EF4444");
+    private final Color colorTexto = Color.decode("#F8FAFC");
+    private final Color colorBorde = Color.decode("#334155");
 
-    public RegistroClientesView() {
-        setTitle("Registro de Clientes");
-        setSize(500, 520);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setLocationRelativeTo(null);
+    public RegistroClientesView(Frame parent) {
+        super(parent, "Gestión de Cliente", true);
+        setSize(480, 520);
+        setLocationRelativeTo(parent);
         setLayout(new BorderLayout());
 
-        JPanel panelHeader = new JPanel();
-        panelHeader.setBackground(colorAzulOscuro);
-        panelHeader.setPreferredSize(new Dimension(500, 70));
-        panelHeader.setLayout(new GridBagLayout());
+        JPanel panelHeader = new JPanel(new GridBagLayout());
+        panelHeader.setBackground(colorCard);
+        panelHeader.setPreferredSize(new Dimension(480, 70));
+        panelHeader.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, colorBorde));
 
-        JLabel lblTitulo = new JLabel("Registro de Cliente");
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 22));
-        lblTitulo.setForeground(Color.WHITE);
+        JLabel lblTitulo = new JLabel("Formulario de Cliente");
+        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        lblTitulo.setForeground(colorTexto);
         panelHeader.add(lblTitulo);
 
         JPanel panelForm = new JPanel(new GridBagLayout());
         panelForm.setBackground(colorFondo);
-        panelForm.setBorder(new EmptyBorder(25, 35, 25, 35));
+        panelForm.setBorder(new EmptyBorder(20, 30, 20, 30));
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.fill = GridBagConstraints.HORIZONTAL;
@@ -58,7 +58,7 @@ public class RegistroClientesView extends JFrame {
                 }
             }
         });
-        agregarCampoFormulario(panelForm, gbc, 0, "Nombre:", txtNombre);
+        agregarCampoFormulario(panelForm, gbc, 0, "Nombre Completo:", txtNombre);
 
         txtCedula = crearTextField();
         txtCedula.addKeyListener(new KeyAdapter() {
@@ -87,16 +87,17 @@ public class RegistroClientesView extends JFrame {
         txtDireccion = crearTextField();
         agregarCampoFormulario(panelForm, gbc, 3, "Dirección:", txtDireccion);
 
-        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 15));
-        panelBotones.setBackground(colorFondo);
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 15));
+        panelBotones.setBackground(colorCard);
+        panelBotones.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, colorBorde));
 
-        btnGuardar = crearBoton("Guardar Cliente", colorTeal);
-        btnVerLista = crearBoton("Ver Lista", colorAzulOscuro);
-        btnCalendario = crearBoton("Calendario", colorAzulOscuro);
+        btnGuardar = crearBoton("Guardar", colorTeal);
+        btnCancelar = crearBoton("Cancelar", colorRojo);
 
+        btnCancelar.addActionListener(e -> setVisible(false));
+
+        panelBotones.add(btnCancelar);
         panelBotones.add(btnGuardar);
-        panelBotones.add(btnVerLista);
-        panelBotones.add(btnCalendario);
 
         add(panelHeader, BorderLayout.NORTH);
         add(panelForm, BorderLayout.CENTER);
@@ -109,7 +110,7 @@ public class RegistroClientesView extends JFrame {
         gbc.weightx = 1.0;
         JLabel label = new JLabel(labelText);
         label.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        label.setForeground(colorAzulOscuro);
+        label.setForeground(colorTexto);
         panel.add(label, gbc);
 
         gbc.gridy = (fila * 2) + 1;
@@ -119,9 +120,12 @@ public class RegistroClientesView extends JFrame {
     private JTextField crearTextField() {
         JTextField tf = new JTextField();
         tf.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        tf.setBackground(colorCard);
+        tf.setForeground(Color.WHITE);
+        tf.setCaretColor(Color.WHITE);
         tf.setPreferredSize(new Dimension(380, 38));
         tf.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(Color.decode("#CBD5E1"), 1, true),
+                BorderFactory.createLineBorder(colorBorde, 1),
                 BorderFactory.createEmptyBorder(5, 10, 5, 10)
         ));
         return tf;
@@ -133,8 +137,9 @@ public class RegistroClientesView extends JFrame {
         btn.setBackground(bg);
         btn.setForeground(Color.WHITE);
         btn.setFocusPainted(false);
+        btn.setBorderPainted(false);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btn.setPreferredSize(new Dimension(130, 40));
+        btn.setPreferredSize(new Dimension(120, 38));
         return btn;
     }
 
@@ -149,8 +154,6 @@ public class RegistroClientesView extends JFrame {
     public JTextField getTxtDireccion() { return txtDireccion; }
 
     public JButton getBtnGuardar() { return btnGuardar; }
-    public JButton getBtnVerLista() { return btnVerLista; }
-    public JButton getBtnCalendario() { return btnCalendario; }
 
     public void mostrarMensajeExito(String mensaje) {
         JOptionPane.showMessageDialog(this, mensaje, "Éxito", JOptionPane.INFORMATION_MESSAGE);
@@ -163,6 +166,7 @@ public class RegistroClientesView extends JFrame {
     public void limpiarFormulario() {
         txtNombre.setText("");
         txtCedula.setText("");
+        txtCedula.setEditable(true);
         txtTelefono.setText("");
         txtDireccion.setText("");
     }
@@ -173,14 +177,15 @@ public class RegistroClientesView extends JFrame {
 
     public void cargarDatosEdicion(String cedula, String nombre, String telefono, String direccion) {
         txtCedula.setText(cedula);
+        txtCedula.setEditable(false);
         txtNombre.setText(nombre);
         txtTelefono.setText(telefono);
         txtDireccion.setText(direccion);
     }
 
     public void registrarAccionGuardar(ActionListener listener) { btnGuardar.addActionListener(listener); }
-    public void registrarAccionVerClientes(ActionListener listener) { btnVerLista.addActionListener(listener); }
-    public void registrarAccionVerCalendario(ActionListener listener) { btnCalendario.addActionListener(listener); }
-    public void registrarAccionVerLista(ActionListener listener) { btnVerLista.addActionListener(listener); }
-    public void registrarAccionCalendario(ActionListener listener) { btnCalendario.addActionListener(listener); }
+    public void registrarAccionVerClientes(ActionListener listener) {}
+    public void registrarAccionVerCalendario(ActionListener listener) {}
+    public void registrarAccionVerLista(ActionListener listener) {}
+    public void registrarAccionCalendario(ActionListener listener) {}
 }

@@ -7,6 +7,7 @@ import com.mongodb.client.model.Updates;
 import com.mongodb.client.result.UpdateResult;
 import org.bson.Document;
 import org.bson.conversions.Bson;
+import org.example.config.MongoDBConfig;
 import org.example.model.Producto;
 
 import java.util.ArrayList;
@@ -15,6 +16,10 @@ import java.util.List;
 public class ProductoDAO {
 
     private final MongoCollection<Document> coleccion;
+
+    public ProductoDAO() {
+        this(MongoDBConfig.getDatabase());
+    }
 
     public ProductoDAO(MongoDatabase database) {
         this.coleccion = database.getCollection("productos");
@@ -33,12 +38,44 @@ public class ProductoDAO {
                     .append("marca", p.getMarca())
                     .append("stock", p.getStock())
                     .append("precioUnitario", p.getPrecioUnitario())
-                    .append("estado", "Activo");
+                    .append("estado", p.getEstado() != null ? p.getEstado() : "Activo");
 
             coleccion.insertOne(doc);
             return true;
         } catch (Exception e) {
             System.err.println("Error al guardar el producto: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean actualizarProducto(Producto p) {
+        try {
+            Bson filtro = Filters.eq("codigo", p.getCodigo());
+            Bson actualizacion = Updates.combine(
+                    Updates.set("nombre", p.getNombre()),
+                    Updates.set("tipo", p.getTipo()),
+                    Updates.set("marca", p.getMarca()),
+                    Updates.set("stock", p.getStock()),
+                    Updates.set("precioUnitario", p.getPrecioUnitario()),
+                    Updates.set("estado", p.getEstado())
+            );
+            UpdateResult resultado = coleccion.updateOne(filtro, actualizacion);
+            return resultado.getModifiedCount() > 0;
+        } catch (Exception e) {
+            System.err.println("Error al actualizar producto: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean agregarStock(String codigoProducto, int cantidadASumar) {
+        if (cantidadASumar <= 0) return false;
+        try {
+            Bson filtro = Filters.eq("codigo", codigoProducto);
+            Bson actualizacion = Updates.inc("stock", cantidadASumar);
+            UpdateResult resultado = coleccion.updateOne(filtro, actualizacion);
+            return resultado.getModifiedCount() > 0;
+        } catch (Exception e) {
+            System.err.println("Error al sumar stock: " + e.getMessage());
             return false;
         }
     }

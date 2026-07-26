@@ -3,9 +3,12 @@ package org.example.controller;
 import org.example.dao.ProductoDAO;
 import org.example.model.Producto;
 import org.example.view.InventarioView;
+import org.example.view.RegistroProductoView;
 
+import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import java.awt.Window;
 import java.util.List;
 
 public class ProductoController {
@@ -33,6 +36,18 @@ public class ProductoController {
         });
 
         vistaInventario.escucharCategoria(e -> aplicarFiltros());
+
+        vistaInventario.getBtnNuevoProducto().addActionListener(e -> abrirFormularioRegistro());
+    }
+
+    private void abrirFormularioRegistro() {
+        Window ventanaPadre = SwingUtilities.getWindowAncestor(vistaInventario);
+        RegistroProductoView vistaRegistro = new RegistroProductoView(
+                ventanaPadre,
+                productoDAO,
+                this::cargarProductos
+        );
+        vistaRegistro.setVisible(true);
     }
 
     public void cargarProductos() {

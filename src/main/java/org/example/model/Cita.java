@@ -66,7 +66,6 @@ public class Cita {
         }
         double total = 0.0;
         for (Document abono : abonosRealizados) {
-            // Asumiendo que guardaste el monto con la clave "monto" en el Document de MongoDB
             Object montoObj = abono.get("monto");
             if (montoObj instanceof Number) {
                 total += ((Number) montoObj).doubleValue();

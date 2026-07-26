@@ -18,6 +18,8 @@ public class VentaView extends JFrame {
 
     private final Color colorHeaderBg = Color.decode("#0F172A");
     private final Color colorTeal = Color.decode("#0D9488");
+    private final Color colorRojo = Color.decode("#EF4444");
+    private final Color colorGrisBoton = Color.decode("#475569");
     private final Color colorFondo = Color.decode("#F1F5F9");
     private final Color colorPanelBg = Color.WHITE;
 
@@ -27,6 +29,7 @@ public class VentaView extends JFrame {
     private DefaultTableModel modelCatalogo;
     private JSpinner spnCantidad;
     private JButton btnAgregar;
+    private JButton btnVolver;
 
     private JTextField txtCliente;
     private JComboBox<String> cbxMetodoPago;
@@ -46,8 +49,8 @@ public class VentaView extends JFrame {
         this.listaProductosActuales = new ArrayList<>();
 
         setTitle("Punto de Venta & Facturación - Caja Registradora");
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1200, 750);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setSize(1240, 780);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
@@ -71,15 +74,33 @@ public class VentaView extends JFrame {
         p.setBackground(colorHeaderBg);
         p.setBorder(new EmptyBorder(15, 20, 15, 20));
 
+        JPanel panelIzquierdoHeader = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 0));
+        panelIzquierdoHeader.setOpaque(false);
+
         JLabel lblTitulo = new JLabel("PUNTO DE VENTA Y FACTURACIÓN");
         lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 20));
         lblTitulo.setForeground(Color.WHITE);
+
+        btnVolver = new JButton("← Volver");
+        btnVolver.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnVolver.setBackground(colorGrisBoton);
+        btnVolver.setForeground(Color.WHITE);
+        btnVolver.setOpaque(true);
+        btnVolver.setContentAreaFilled(true);
+        btnVolver.setBorderPainted(false);
+        btnVolver.setFocusPainted(false);
+        btnVolver.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnVolver.setPreferredSize(new Dimension(90, 30));
+        btnVolver.addActionListener(e -> dispose());
+
+        panelIzquierdoHeader.add(btnVolver);
+        panelIzquierdoHeader.add(lblTitulo);
 
         lblNumeroFactura = new JLabel("FACTURA N°: FAC-00000");
         lblNumeroFactura.setFont(new Font("Segoe UI", Font.BOLD, 18));
         lblNumeroFactura.setForeground(colorTeal);
 
-        p.add(lblTitulo, BorderLayout.WEST);
+        p.add(panelIzquierdoHeader, BorderLayout.WEST);
         p.add(lblNumeroFactura, BorderLayout.EAST);
         return p;
     }
@@ -100,7 +121,7 @@ public class VentaView extends JFrame {
 
         txtBuscarProducto = new JTextField();
         txtBuscarProducto.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        txtBuscarProducto.setPreferredSize(new Dimension(200, 32));
+        txtBuscarProducto.setPreferredSize(new Dimension(200, 34));
 
         panelTop.add(lblSearch, BorderLayout.NORTH);
         panelTop.add(txtBuscarProducto, BorderLayout.CENTER);
@@ -112,7 +133,7 @@ public class VentaView extends JFrame {
         };
 
         tablaCatalogo = new JTable(modelCatalogo);
-        tablaCatalogo.setRowHeight(25);
+        tablaCatalogo.setRowHeight(28);
         tablaCatalogo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         tablaCatalogo.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 12));
         tablaCatalogo.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -132,18 +153,19 @@ public class VentaView extends JFrame {
         lblCant.setFont(new Font("Segoe UI", Font.BOLD, 12));
 
         spnCantidad = new JSpinner(new SpinnerNumberModel(1, 1, 999, 1));
-        spnCantidad.setPreferredSize(new Dimension(70, 32));
+        spnCantidad.setPreferredSize(new Dimension(70, 34));
         spnCantidad.setFont(new Font("Segoe UI", Font.BOLD, 13));
 
         btnAgregar = new JButton("Agregar al Carrito");
         btnAgregar.setFont(new Font("Segoe UI", Font.BOLD, 12));
         btnAgregar.setBackground(colorTeal);
         btnAgregar.setForeground(Color.WHITE);
-        btnAgregar.setFocusPainted(false);
         btnAgregar.setOpaque(true);
+        btnAgregar.setContentAreaFilled(true);
         btnAgregar.setBorderPainted(false);
+        btnAgregar.setFocusPainted(false);
         btnAgregar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnAgregar.setPreferredSize(new Dimension(160, 32));
+        btnAgregar.setPreferredSize(new Dimension(160, 34));
 
         panelBottom.add(lblCant);
         panelBottom.add(spnCantidad);
@@ -189,7 +211,7 @@ public class VentaView extends JFrame {
         };
 
         tablaCarrito = new JTable(modelCarrito);
-        tablaCarrito.setRowHeight(25);
+        tablaCarrito.setRowHeight(28);
         tablaCarrito.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         tablaCarrito.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 12));
         tablaCarrito.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -206,14 +228,26 @@ public class VentaView extends JFrame {
         panelControlesCarrito.setOpaque(false);
 
         btnQuitar = new JButton("Quitar Seleccionado");
-        btnQuitar.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        btnQuitar.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnQuitar.setBackground(colorRojo);
+        btnQuitar.setForeground(Color.WHITE);
+        btnQuitar.setOpaque(true);
+        btnQuitar.setContentAreaFilled(true);
+        btnQuitar.setBorderPainted(false);
         btnQuitar.setFocusPainted(false);
         btnQuitar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnQuitar.setPreferredSize(new Dimension(150, 28));
 
         btnLimpiar = new JButton("Vaciar Carrito");
-        btnLimpiar.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        btnLimpiar.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnLimpiar.setBackground(colorGrisBoton);
+        btnLimpiar.setForeground(Color.WHITE);
+        btnLimpiar.setOpaque(true);
+        btnLimpiar.setContentAreaFilled(true);
+        btnLimpiar.setBorderPainted(false);
         btnLimpiar.setFocusPainted(false);
         btnLimpiar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnLimpiar.setPreferredSize(new Dimension(120, 28));
 
         panelControlesCarrito.add(btnQuitar);
         panelControlesCarrito.add(btnLimpiar);
@@ -281,9 +315,10 @@ public class VentaView extends JFrame {
         btnFacturar.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnFacturar.setBackground(colorTeal);
         btnFacturar.setForeground(Color.WHITE);
-        btnFacturar.setFocusPainted(false);
         btnFacturar.setOpaque(true);
+        btnFacturar.setContentAreaFilled(true);
         btnFacturar.setBorderPainted(false);
+        btnFacturar.setFocusPainted(false);
         btnFacturar.setPreferredSize(new Dimension(0, 45));
         btnFacturar.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
@@ -302,21 +337,10 @@ public class VentaView extends JFrame {
         txtBuscarProducto.getDocument().addDocumentListener(l);
     }
 
-    public void escucharBotonAgregar(ActionListener l) {
-        btnAgregar.addActionListener(l);
-    }
-
-    public void escucharBotonQuitar(ActionListener l) {
-        btnQuitar.addActionListener(l);
-    }
-
-    public void escucharBotonLimpiar(ActionListener l) {
-        btnLimpiar.addActionListener(l);
-    }
-
-    public void escucharBotonFacturar(ActionListener l) {
-        btnFacturar.addActionListener(l);
-    }
+    public void escucharBotonAgregar(ActionListener l) { btnAgregar.addActionListener(l); }
+    public void escucharBotonQuitar(ActionListener l) { btnQuitar.addActionListener(l); }
+    public void escucharBotonLimpiar(ActionListener l) { btnLimpiar.addActionListener(l); }
+    public void escucharBotonFacturar(ActionListener l) { btnFacturar.addActionListener(l); }
 
     public void cargarTablaCatalogo(List<Producto> productos) {
         this.listaProductosActuales = productos;
@@ -344,13 +368,8 @@ public class VentaView extends JFrame {
         }
     }
 
-    public String getTextoBusqueda() {
-        return txtBuscarProducto.getText().trim();
-    }
-
-    public void setNumeroFactura(String numero) {
-        lblNumeroFactura.setText("FACTURA N°: " + numero);
-    }
+    public String getTextoBusqueda() { return txtBuscarProducto.getText().trim(); }
+    public void setNumeroFactura(String numero) { lblNumeroFactura.setText("FACTURA N°: " + numero); }
 
     public Producto getProductoSeleccionadoCatalogo() {
         int fila = tablaCatalogo.getSelectedRow();
@@ -360,13 +379,8 @@ public class VentaView extends JFrame {
         return null;
     }
 
-    public int getCantidadIngresada() {
-        return (int) spnCantidad.getValue();
-    }
-
-    public int getFilaSeleccionadaCarrito() {
-        return tablaCarrito.getSelectedRow();
-    }
+    public int getCantidadIngresada() { return (int) spnCantidad.getValue(); }
+    public int getFilaSeleccionadaCarrito() { return tablaCarrito.getSelectedRow(); }
 
     public void actualizarTotales(double subtotal, double iva, double total) {
         lblSubtotalVal.setText("$" + String.format("%.2f", subtotal).replace(".", ","));
@@ -374,13 +388,8 @@ public class VentaView extends JFrame {
         lblTotalVal.setText("$" + String.format("%.2f", total).replace(".", ","));
     }
 
-    public String getNombreClienteIngresado() {
-        return txtCliente.getText();
-    }
-
-    public String getMetodoPagoSeleccionado() {
-        return (String) cbxMetodoPago.getSelectedItem();
-    }
+    public String getNombreClienteIngresado() { return txtCliente.getText(); }
+    public String getMetodoPagoSeleccionado() { return (String) cbxMetodoPago.getSelectedItem(); }
 
     public void limpiarCamposCliente() {
         txtCliente.setText("Consumidor Final");

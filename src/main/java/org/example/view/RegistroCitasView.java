@@ -27,6 +27,7 @@ public class RegistroCitasView extends JDialog {
     private List<String> listaClientesOriginal = new ArrayList<>();
     private final Color colorAzulOscuro = Color.decode("#153462");
     private final Color colorTeal = Color.decode("#4FA095");
+    private final Color colorRojo = Color.decode("#EF4444");
 
     public RegistroCitasView() {
         setTitle("Agendar Cita");
@@ -147,15 +148,23 @@ public class RegistroCitasView extends JDialog {
         btnAgendar.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnAgendar.setBackground(colorTeal);
         btnAgendar.setForeground(Color.WHITE);
+        btnAgendar.setOpaque(true);
+        btnAgendar.setContentAreaFilled(true);
+        btnAgendar.setBorderPainted(false);
         btnAgendar.setFocusPainted(false);
         btnAgendar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnAgendar.setPreferredSize(new Dimension(140, 36));
 
         btnCancelar = new JButton("Cancelar");
         btnCancelar.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnCancelar.setBackground(Color.decode("#64748B"));
+        btnCancelar.setBackground(colorRojo);
         btnCancelar.setForeground(Color.WHITE);
+        btnCancelar.setOpaque(true);
+        btnCancelar.setContentAreaFilled(true);
+        btnCancelar.setBorderPainted(false);
         btnCancelar.setFocusPainted(false);
         btnCancelar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnCancelar.setPreferredSize(new Dimension(110, 36));
 
         panelBotones.add(btnAgendar);
         panelBotones.add(btnCancelar);
