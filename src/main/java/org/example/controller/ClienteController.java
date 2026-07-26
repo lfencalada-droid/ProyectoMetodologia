@@ -26,19 +26,12 @@ public class ClienteController {
 
         try {
             this.coleccionClientes = MongoDBConfig.getDatabase().getCollection("clientes");
-            System.out.println("Colección 'clientes' obtenida correctamente.");
         } catch (Exception e) {
-            System.err.println("Error al obtener la colección en el Controlador: " + e.getMessage());
+            System.err.println("Error al obtener la colección: " + e.getMessage());
         }
 
         if (this.vistaRegistro != null) {
             this.vistaRegistro.registrarAccionGuardar(e -> procesarRegistro());
-
-            this.vistaRegistro.registrarAccionVerClientes(e -> {
-                vistaRegistro.setVisible(false);
-                procesarFiltrado();
-                vistaConsulta.setVisible(true);
-            });
         }
 
         if (this.vistaConsulta != null) {
@@ -50,21 +43,24 @@ public class ClienteController {
             });
 
             this.vistaConsulta.escucharBotonRegresar(e -> {
-                vistaConsulta.setVisible(false);
-                vistaRegistro.setVisible(true);
+                if (vistaRegistro != null) {
+                    vistaRegistro.limpiarFormulario();
+                    vistaRegistro.setVisible(true);
+                }
             });
 
             this.vistaConsulta.escucharBotonEditar(e -> {
                 Object[] datos = vistaConsulta.getDatosFilaSeleccionada();
                 if (datos != null) {
-                    vistaConsulta.setVisible(false);
-                    vistaRegistro.cargarDatosEdicion(
-                            datos[0].toString(),
-                            datos[1].toString(),
-                            datos[2].toString(),
-                            datos[3] != null ? datos[3].toString() : ""
-                    );
-                    vistaRegistro.setVisible(true);
+                    if (vistaRegistro != null) {
+                        vistaRegistro.cargarDatosEdicion(
+                                datos[0] != null ? datos[0].toString() : "",
+                                datos[1] != null ? datos[1].toString() : "",
+                                datos[2] != null ? datos[2].toString() : "",
+                                datos[3] != null ? datos[3].toString() : ""
+                        );
+                        vistaRegistro.setVisible(true);
+                    }
                 } else {
                     vistaConsulta.mostrarMensajeAviso("Por favor, seleccione un cliente de la tabla para editar.");
                 }
@@ -77,7 +73,7 @@ public class ClienteController {
                     String nombre = datos[1].toString();
 
                     boolean confirmar = vistaConsulta.mostrarConfirmacion(
-                            "¿Está seguro de que desea eliminar de forma permanente al cliente " + nombre + " del registro?",
+                            "¿Está seguro de que desea eliminar al cliente " + nombre + " (Cédula: " + cedula + ")?",
                             "Confirmar Eliminación"
                     );
 
@@ -110,7 +106,7 @@ public class ClienteController {
                 lista.add(new Cliente(nombre, cedula, telefono, direccion));
             }
         } catch (Exception e) {
-            System.err.println("Error al consultar la lista completa de clientes: " + e.getMessage());
+            System.err.println("Error al consultar clientes: " + e.getMessage());
         }
         return lista;
     }
@@ -133,10 +129,10 @@ public class ClienteController {
                 Bson actualizaciones = Updates.combine(
                         Updates.set("nombre", nombre),
                         Updates.set("telefono", telefono),
-                        Updates.set("direccion", direccion)
+                        Updates.set("direccion", direccion),
+                        Updates.set("estado", "Active")
                 );
                 coleccionClientes.updateOne(Filters.eq("cedula", cedula), actualizaciones);
-                System.out.println("¡Documento actualizado con éxito en MongoDB Atlas!");
                 vistaRegistro.mostrarMensajeExito("Datos del cliente actualizados correctamente.");
             } else {
                 Document documentoCliente = new Document("cedula", cedula)
@@ -145,18 +141,16 @@ public class ClienteController {
                         .append("direccion", direccion)
                         .append("estado", "Active");
                 coleccionClientes.insertOne(documentoCliente);
-                System.out.println("¡Documento insertado con éxito en MongoDB Atlas!");
-                vistaRegistro.mostrarMensajeExito("Cliente guardado exitosamente en MongoDB.");
+                vistaRegistro.mostrarMensajeExito("Cliente guardado exitosamente.");
             }
 
             vistaRegistro.limpiarFormulario();
             vistaRegistro.setVisible(false);
             procesarFiltrado();
-            vistaConsulta.setVisible(true);
 
         } catch (Exception e) {
-            System.err.println("Error en la operación de base de datos: " + e.getMessage());
-            vistaRegistro.mostrarMensajeError("Error de conexión al procesar la solicitud: " + e.getMessage());
+            System.err.println("Error en MongoDB: " + e.getMessage());
+            vistaRegistro.mostrarMensajeError("Error al procesar la solicitud: " + e.getMessage());
         }
     }
 
@@ -164,19 +158,16 @@ public class ClienteController {
         try {
             Bson actualizacion = Updates.set("estado", "Inactive");
             coleccionClientes.updateOne(Filters.eq("cedula", cedula), actualizacion);
-
-            System.out.println("¡Borrado lógico ejecutado correctamente en MongoDB Atlas!");
             vistaConsulta.mostrarMensajeExito("Cliente eliminado del registro de forma correcta.");
-
             procesarFiltrado();
         } catch (Exception e) {
-            System.err.println("Error al intentar eliminar lógicamente: " + e.getMessage());
+            System.err.println("Error al eliminar: " + e.getMessage());
             vistaConsulta.mostrarMensajeError("Error al procesar la eliminación: " + e.getMessage());
         }
     }
 
-    private void procesarFiltrado() {
-        if (vistaConsulta == null) return;
+    public void procesarFiltrado() {
+        if (vistaConsulta == null || coleccionClientes == null) return;
 
         String filtro = vistaConsulta.getTextoBusqueda();
         List<Object[]> filasEstablecidas = new ArrayList<>();
@@ -187,12 +178,16 @@ public class ClienteController {
                     Filters.exists("estado", false)
             );
 
-            Bson filtroBusqueda = Filters.or(
-                    Filters.regex("nombre", ".*" + filtro + ".*", "i"),
-                    Filters.regex("cedula", ".*" + filtro + ".*")
-            );
-
-            Bson queryFinal = Filters.and(filtroEstado, filtroBusqueda);
+            Bson queryFinal;
+            if (filtro.isEmpty()) {
+                queryFinal = filtroEstado;
+            } else {
+                Bson filtroBusqueda = Filters.or(
+                        Filters.regex("nombre", ".*" + filtro + ".*", "i"),
+                        Filters.regex("cedula", ".*" + filtro + ".*")
+                );
+                queryFinal = Filters.and(filtroEstado, filtroBusqueda);
+            }
 
             for (Document doc : coleccionClientes.find(queryFinal)) {
                 filasEstablecidas.add(new Object[]{
@@ -203,7 +198,7 @@ public class ClienteController {
                 });
             }
         } catch (Exception e) {
-            System.err.println("Error al consultar datos de Atlas: " + e.getMessage());
+            System.err.println("Error al consultar datos: " + e.getMessage());
         }
 
         Object[][] datosMatriz = filasEstablecidas.toArray(new Object[0][0]);

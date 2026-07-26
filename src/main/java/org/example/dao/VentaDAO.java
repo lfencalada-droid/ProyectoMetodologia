@@ -3,6 +3,7 @@ package org.example.dao;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import org.bson.Document;
+import org.example.config.MongoDBConfig;
 import org.example.model.Cliente;
 import org.example.model.DetalleVenta;
 import org.example.model.Venta;
@@ -14,6 +15,10 @@ import java.util.List;
 public class VentaDAO {
 
     private final MongoCollection<Document> coleccionVentas;
+
+    public VentaDAO() {
+        this(MongoDBConfig.getDatabase());
+    }
 
     public VentaDAO(MongoDatabase database) {
         this.coleccionVentas = database.getCollection("ventas");

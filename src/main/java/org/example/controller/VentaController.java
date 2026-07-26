@@ -10,7 +10,6 @@ import org.example.view.PrevisualizacionComprobanteDialog;
 import org.example.view.VentaView;
 
 import javax.swing.*;
-import java.awt.*;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -194,7 +193,7 @@ public class VentaController {
 
         if (ventaDAO.guardarVenta(venta)) {
             PrevisualizacionComprobanteDialog modalComprobante = new PrevisualizacionComprobanteDialog(
-                    Window.getWindows()[0],
+                    vistaVenta,
                     venta
             );
             modalComprobante.setVisible(true);

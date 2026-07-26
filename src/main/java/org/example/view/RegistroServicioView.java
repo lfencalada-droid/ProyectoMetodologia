@@ -28,7 +28,7 @@ public class RegistroServicioView extends JDialog {
         super(parent, "Registrar Servicio", true);
         this.numeroPersonas = numPersonas;
 
-        setSize(400, 480); // Ajusté un poco el alto para que quepan los nuevos menús
+        setSize(400, 480);
         setLocationRelativeTo(parent);
         setLayout(new BorderLayout());
 
@@ -112,7 +112,6 @@ public class RegistroServicioView extends JDialog {
         comboServicio.addActionListener(e -> {
             String tipo = (String) comboServicio.getSelectedItem();
             if (tipo.equals("Consulta") || tipo.equals("Lectura")) {
-                // Autocalcular precio y bloquear input
                 double total = 50.0 * numeroPersonas;
                 txtMonto.setText(String.format("%.2f", total).replace(",", "."));
                 txtMonto.setEditable(false);
@@ -122,7 +121,6 @@ public class RegistroServicioView extends JDialog {
                 cbCantidadAbonos.setVisible(false);
                 cbTipoPago.setSelectedIndex(0);
             } else if (tipo.equals("Trabajos Avanzados")) {
-                // Habilitar input manual y mostrar opciones de abono
                 txtMonto.setText("");
                 txtMonto.setEditable(true);
 
@@ -168,15 +166,23 @@ public class RegistroServicioView extends JDialog {
         btnGuardar.setFont(new Font("Segoe UI", Font.BOLD, 12));
         btnGuardar.setBackground(colorTeal);
         btnGuardar.setForeground(Color.WHITE);
+        btnGuardar.setOpaque(true);
+        btnGuardar.setContentAreaFilled(true);
+        btnGuardar.setBorderPainted(false);
         btnGuardar.setFocusPainted(false);
         btnGuardar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnGuardar.setPreferredSize(new Dimension(140, 36));
 
         btnCancelar = new JButton("Cancelar");
         btnCancelar.setFont(new Font("Segoe UI", Font.BOLD, 12));
         btnCancelar.setBackground(colorRojo);
         btnCancelar.setForeground(Color.WHITE);
+        btnCancelar.setOpaque(true);
+        btnCancelar.setContentAreaFilled(true);
+        btnCancelar.setBorderPainted(false);
         btnCancelar.setFocusPainted(false);
         btnCancelar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnCancelar.setPreferredSize(new Dimension(110, 36));
         btnCancelar.addActionListener(e -> dispose());
 
         panelBotones.add(btnGuardar);

@@ -40,8 +40,6 @@ public class AgendaView extends JFrame {
 
     private JTable tablaCalendario;
     private DefaultTableModel modeloTabla;
-    private JButton btnRegresar;
-    private JButton btnHistorial;
     private JButton btnGestionAbonos;
     private JButton btnConsultarDeudas;
     private JButton btnSemanaAnterior;
@@ -77,26 +75,20 @@ public class AgendaView extends JFrame {
 
         JPanel panelLateral = new JPanel();
         panelLateral.setBackground(colorMenuLateralBg);
-        panelLateral.setPreferredSize(new Dimension(240, 680));
-        panelLateral.setLayout(new FlowLayout(FlowLayout.CENTER, 0, 18));
-        panelLateral.setBorder(new EmptyBorder(30, 12, 20, 12));
+        panelLateral.setPreferredSize(new Dimension(300, 680));
+        panelLateral.setLayout(new FlowLayout(FlowLayout.CENTER, 0, 20));
+        panelLateral.setBorder(new EmptyBorder(40, 20, 20, 20));
 
         JLabel lblMenu = new JLabel("Menú Principal");
-        lblMenu.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        lblMenu.setFont(new Font("Segoe UI", Font.BOLD, 24));
         lblMenu.setForeground(Color.WHITE);
         panelLateral.add(lblMenu);
 
-        btnHistorial = crearBotonMenu("Historial Reportes", colorBotonMenu);
         btnGestionAbonos = crearBotonMenu("Gestión de Abonos", colorBotonMenu);
         btnConsultarDeudas = crearBotonMenu("Consultar Deudas", colorBotonMenu);
 
-        btnRegresar = crearBotonMenu("Regresar al Inicio", Color.WHITE);
-        btnRegresar.setForeground(colorMenuLateralBg);
-
-        panelLateral.add(btnHistorial);
         panelLateral.add(btnGestionAbonos);
         panelLateral.add(btnConsultarDeudas);
-        panelLateral.add(btnRegresar);
 
         JPanel panelCentral = new JPanel(new BorderLayout());
         panelCentral.setBackground(Color.WHITE);
@@ -122,7 +114,11 @@ public class AgendaView extends JFrame {
             @Override public boolean isCellEditable(int row, int column) { return false; }
         };
 
-        String[] horas = {"06:00", "07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00"};
+        String[] horas = {
+                "06:00", "07:00", "08:00", "09:00", "10:00", "11:00", "12:00",
+                "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00",
+                "20:00", "21:00", "22:00", "23:00", "00:00"
+        };
         for (String h : horas) modeloTabla.addRow(new Object[]{h, "", "", "", "", "", "", ""});
 
         tablaCalendario = new JTable(modeloTabla);
@@ -181,13 +177,33 @@ public class AgendaView extends JFrame {
     }
 
     private JButton crearBotonMenu(String texto, Color bg) {
-        JButton btn = new JButton(texto);
-        btn.setBackground(bg);
-        btn.setForeground(bg.equals(Color.WHITE) ? colorMenuLateralBg : Color.WHITE);
-        btn.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        JButton btn = new JButton(texto) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+                if (getModel().isPressed()) {
+                    g2.setColor(bg.darker());
+                } else if (getModel().isRollover()) {
+                    g2.setColor(bg.brighter());
+                } else {
+                    g2.setColor(bg);
+                }
+
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+
+        btn.setForeground(Color.WHITE);
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 16));
         btn.setFocusPainted(false);
+        btn.setContentAreaFilled(false);
+        btn.setBorderPainted(false);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btn.setPreferredSize(new Dimension(205, 48));
+        btn.setPreferredSize(new Dimension(250, 58));
         btn.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
         return btn;
     }
@@ -198,6 +214,8 @@ public class AgendaView extends JFrame {
         btn.setForeground(colorAzulOscuro);
         btn.setFont(new Font("Segoe UI", Font.BOLD, 14));
         btn.setFocusPainted(false);
+        btn.setOpaque(true);
+        btn.setContentAreaFilled(true);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btn.setBorder(new LineBorder(Color.decode("#CBD5E1"), 1, true));
         btn.setPreferredSize(new Dimension(160, 35));
@@ -220,6 +238,8 @@ public class AgendaView extends JFrame {
             tablaCalendario.getColumnModel().getColumn(i + 1).setHeaderValue(tituloHtml);
         }
         header.repaint();
+        tablaCalendario.revalidate();
+        tablaCalendario.repaint();
     }
 
     public void cambiarSemanaAnterior() {
@@ -262,9 +282,13 @@ public class AgendaView extends JFrame {
         JButton btnConfirmar = new JButton("Agendar");
         btnConfirmar.setBackground(colorTeal);
         btnConfirmar.setForeground(Color.WHITE);
+        btnConfirmar.setFocusPainted(false);
+        btnConfirmar.setOpaque(true);
+        btnConfirmar.setBorderPainted(false);
         btnConfirmar.addActionListener(e -> { dialog.dispose(); callback.accept(true); });
 
         JButton btnCancelar = new JButton("Cancelar");
+        btnCancelar.setFocusPainted(false);
         btnCancelar.addActionListener(e -> { dialog.dispose(); callback.accept(false); });
 
         panelBotones.add(btnCancelar);
@@ -376,6 +400,9 @@ public class AgendaView extends JFrame {
         JButton btnVer = new JButton("Registrar / Ver Abonos");
         btnVer.setBackground(colorTeal);
         btnVer.setForeground(Color.WHITE);
+        btnVer.setFocusPainted(false);
+        btnVer.setOpaque(true);
+        btnVer.setBorderPainted(false);
         btnVer.setFont(new Font("Segoe UI", Font.BOLD, 14));
         btnVer.addActionListener(e -> {
             int row = tabla.getSelectedRow();
@@ -701,6 +728,8 @@ public class AgendaView extends JFrame {
         btnGuardar.setBackground(colorTeal);
         btnGuardar.setForeground(Color.WHITE);
         btnGuardar.setFocusPainted(false);
+        btnGuardar.setOpaque(true);
+        btnGuardar.setBorderPainted(false);
         btnGuardar.setAlignmentX(Component.CENTER_ALIGNMENT);
         btnGuardar.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
@@ -778,8 +807,6 @@ public class AgendaView extends JFrame {
         this.citaController = citaController;
         this.clienteController = clienteController;
     }
-    public void registrarAccionRegresar(ActionListener listener) { btnRegresar.addActionListener(listener); }
-    public void registrarAccionHistorial(ActionListener listener) { btnHistorial.addActionListener(listener); }
     public void registrarAccionSemanaAnterior(ActionListener listener) { btnSemanaAnterior.addActionListener(listener); }
     public void registrarAccionSemanaSiguiente(ActionListener listener) { btnSemanaSiguiente.addActionListener(listener); }
     public void registrarAccionConsultarDeudas(ActionListener listener) { btnConsultarDeudas.addActionListener(listener); }
@@ -800,7 +827,13 @@ public class AgendaView extends JFrame {
                         Cita citaEncontrada = null;
                         if (citaController != null) {
                             for (Cita c : citaController.obtenerCitasPorFecha(fecha)) {
-                                if (c.getHora() != null && c.getHora().startsWith(hora.substring(0, 2))) { citaEncontrada = c; break; }
+                                if (c.getHora() != null) {
+                                    String horaCitaPadded = c.getHora().length() == 4 ? "0" + c.getHora() : c.getHora();
+                                    if (horaCitaPadded.startsWith(hora.substring(0, 2))) {
+                                        citaEncontrada = c;
+                                        break;
+                                    }
+                                }
                             }
                         }
                         listener.onSeleccion(fecha, hora, citaEncontrada);
@@ -876,6 +909,8 @@ public class AgendaView extends JFrame {
         btnEntendido.setForeground(Color.WHITE);
         btnEntendido.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnEntendido.setFocusPainted(false);
+        btnEntendido.setOpaque(true);
+        btnEntendido.setBorderPainted(false);
         btnEntendido.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnEntendido.addActionListener(e -> modalAlerta.dispose());
 
@@ -1048,6 +1083,8 @@ public class AgendaView extends JFrame {
         btn.setForeground(Color.WHITE);
         btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btn.setFocusPainted(false);
+        btn.setOpaque(true);
+        btn.setBorderPainted(false);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         return btn;
     }

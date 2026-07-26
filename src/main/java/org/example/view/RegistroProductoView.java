@@ -19,15 +19,14 @@ public class RegistroProductoView extends JDialog {
 
     private final Color colorHeaderBg = Color.decode("#0F172A");
     private final Color colorTeal = Color.decode("#0D9488");
-    private final Color colorGrisBoton = Color.decode("#E2E8F0");
+    private final Color colorRojo = Color.decode("#EF4444");
 
-    public RegistroProductoView(Frame padre, ProductoDAO productoDAO, Runnable callbackActualizar) {
-        super(padre, "Registro de Nuevo Producto", true);
+    public RegistroProductoView(Window padre, ProductoDAO productoDAO, Runnable callbackActualizar) {
+        super(padre, "Registro de Nuevo Producto", ModalityType.APPLICATION_MODAL);
         setSize(500, 530);
         setLocationRelativeTo(padre);
         setLayout(new BorderLayout());
 
-        // Header
         JPanel panelHeader = new JPanel(new FlowLayout(FlowLayout.LEFT, 20, 15));
         panelHeader.setBackground(colorHeaderBg);
 
@@ -36,7 +35,6 @@ public class RegistroProductoView extends JDialog {
         lblTitulo.setForeground(Color.WHITE);
         panelHeader.add(lblTitulo);
 
-        // Formulario
         JPanel panelForm = new JPanel(new GridLayout(5, 2, 12, 18));
         panelForm.setBorder(new EmptyBorder(25, 30, 25, 30));
         panelForm.setBackground(Color.WHITE);
@@ -79,26 +77,31 @@ public class RegistroProductoView extends JDialog {
         panelForm.add(lblPrecio);
         panelForm.add(txtPrecio);
 
-        // Botones inferiores
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 15));
         panelBotones.setBackground(Color.decode("#F8FAFC"));
 
         btnCancelar = new JButton("Cancelar");
-        btnCancelar.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnCancelar.setBackground(colorGrisBoton);
-        btnCancelar.setForeground(Color.decode("#334155"));
+        btnCancelar.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnCancelar.setBackground(colorRojo);
+        btnCancelar.setForeground(Color.WHITE);
+        btnCancelar.setOpaque(true);
+        btnCancelar.setContentAreaFilled(true);
+        btnCancelar.setBorderPainted(false);
         btnCancelar.setFocusPainted(false);
         btnCancelar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnCancelar.setPreferredSize(new Dimension(110, 36));
         btnCancelar.addActionListener(e -> dispose());
 
         btnGuardar = new JButton("Guardar Producto");
-        btnGuardar.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnGuardar.setFont(new Font("Segoe UI", Font.BOLD, 12));
         btnGuardar.setBackground(colorTeal);
         btnGuardar.setForeground(Color.WHITE);
-        btnGuardar.setFocusPainted(false);
         btnGuardar.setOpaque(true);
+        btnGuardar.setContentAreaFilled(true);
         btnGuardar.setBorderPainted(false);
+        btnGuardar.setFocusPainted(false);
         btnGuardar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnGuardar.setPreferredSize(new Dimension(150, 36));
 
         btnGuardar.addActionListener(e -> ejecutarValidacionesYGuardar(productoDAO, callbackActualizar));
 
@@ -122,19 +125,9 @@ public class RegistroProductoView extends JDialog {
             txtNombre.requestFocus();
             return;
         }
-        if (!nombre.matches("^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\\s\\-\\.\\,\\/]+$")) {
-            JOptionPane.showMessageDialog(this, "El nombre solo debe contener letras, números y espacios.", "Formato Inválido", JOptionPane.WARNING_MESSAGE);
-            txtNombre.requestFocus();
-            return;
-        }
 
         if (marca.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Por favor ingrese la marca o proveedor.", "Campo Requerido", JOptionPane.WARNING_MESSAGE);
-            txtMarca.requestFocus();
-            return;
-        }
-        if (!marca.matches("^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\\s\\-\\.]+$")) {
-            JOptionPane.showMessageDialog(this, "La marca solo debe contener letras, números y espacios.", "Formato Inválido", JOptionPane.WARNING_MESSAGE);
             txtMarca.requestFocus();
             return;
         }
